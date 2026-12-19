@@ -24,7 +24,7 @@ Registro por etapa: qué se decidió, qué hizo la IA, qué se corrigió y cómo
 
 La persona responsable confirmó D1, D2 y D4 antes de empezar.
 
-**Decisiones de detalle** (no estaban en el plan; las tomó la IA)
+**Decisiones de detalle** (no estaban en el plan; las propuso la IA)
 - **Reglas sin base ni reloj.** Son funciones que reciben eventos y una hora de corte. Están en `src/reglas/`.
 - **Mismo minuto, misma persona:** los eventos se ordenan según el proceso (llegada, triage, inicio de atención, egreso). Los datos no traen este caso.
 - **Empate en la cola:** a igual categoría y espera, va primero quien llegó antes; si persiste, decide el código de la persona.
@@ -46,4 +46,4 @@ La persona responsable confirmó D1, D2 y D4 antes de empezar.
 - Día completo: coinciden las 11 alertas de saturación.
 - 200 mezclas al azar del archivo: mismos estados, rechazos, cola y alertas que en orden. Fue una comprobación puntual; la prueba permanente corresponde al paso 4.1.
 
-**Revisión de la persona responsable (paso 1.5):** repasó las funciones principales con la guía de la IA y explicó con sus palabras el orden de CA1, el escalamiento, el evento tardío y la repetición de la alerta de saturación.
+**Revisión de la persona responsable (paso 1.5):** repasó las funciones principales con la guía de la IA y explicó con sus palabras el orden de CA1, el escalamiento, el evento tardío y la repetición de la alerta de saturación. Aprobó la etapa y estos detalles: el desempate en la cola, el orden dentro de un mismo minuto, la medida del tiempo excedido y la regla del `event_id` repetido.
