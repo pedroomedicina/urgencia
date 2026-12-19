@@ -66,3 +66,36 @@ pruebaConBase('D3: en el día completo, 31 personas atendidas habían excedido s
   assert.equal(alertas.filter((a: any) => a.tipo === 'tiempo_excedido').length, 31);
   assert.equal((await base.query('SELECT 1 FROM cambios')).rowCount, 1);
 });
+
+pruebaConBase('D3: la revisión registra atrasos y escalamientos una vez por persona', async (t) => {
+  const { enviar, obtener, urgencia } = await iniciarConBaseNueva(t);
+  const [llegada, triage] = visita('A', 4, '08:00', '23:00');
+  await enviar('/eventos', llegada);
+  await enviar('/eventos', triage);
+  const registrado = async () => ({
+    alertas: (await obtener('/alertas')).cuerpo.alertas.map((a: any) => [a.tipo, a.hora.slice(11)]),
+    escalamientos: (await obtener('/personas/A')).cuerpo.historial
+      .filter((c: any) => c.tipo === 'escalamiento')
+      .map((c: any) => [c.hora.slice(11), c.motivo]),
+  });
+
+  await urgencia.revisar(`${DIA}T10:00`);
+  assert.deepEqual(await registrado(), { alertas: [], escalamientos: [] });
+  await urgencia.revisar(`${DIA}T10:01`);
+  await urgencia.revisar(`${DIA}T12:00`);
+  assert.deepEqual(await registrado(), { alertas: [['tiempo_excedido', '10:01']], escalamientos: [] });
+  await urgencia.revisar(`${DIA}T12:01`);
+  await Promise.all(['12:02', '12:03', '13:00'].map((h) => urgencia.revisar(`${DIA}T${h}`)));
+  assert.deepEqual(await registrado(), {
+    alertas: [['tiempo_excedido', '10:01']],
+    escalamientos: [['12:01', 'escalada de C4 a C3: espera 241 min > 2 x 120 min']],
+  });
+});
+
+pruebaConBase('D3: la revisión no considera eventos posteriores a su hora', async (t) => {
+  const { enviar, obtener, urgencia } = await iniciarConBaseNueva(t);
+  for (const evento of visita('A', 2, '08:00', '08:05')) await enviar('/eventos', evento);
+  await urgencia.revisar(`${DIA}T07:30`);
+  await urgencia.revisar(`${DIA}T20:00`);
+  assert.deepEqual((await obtener('/alertas')).cuerpo.alertas, []);
+});

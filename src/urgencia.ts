@@ -139,6 +139,14 @@ export function crearUrgencia(base: pg.Pool) {
       });
     },
 
+    /** Registra los atrasos y escalamientos nuevos de quienes siguen en la cola (D3). */
+    revisar(hora: string): Promise<void> {
+      return enTransaccion(base, async (conexion) => {
+        const { personas } = procesar(await leerEventos(conexion, { hasta: hora }));
+        await registrarAtrasos(conexion, calcularCola(personas.values(), hora), hora);
+      });
+    },
+
     /** Cola a una hora (D2), con lo ocurrido hasta entonces. */
     async cola(hora: string): Promise<EnCola[]> {
       const { personas } = procesar(await leerEventos(base, { hasta: hora }));
