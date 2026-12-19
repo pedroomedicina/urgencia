@@ -78,9 +78,13 @@ La IA propuso este diseño y la persona responsable lo aprobó antes de escribir
 - **Códigos HTTP:** 201 aceptado, 200 duplicado, 409 fuera de orden (queda guardado) y 400 con formato inválido (no se guarda).
 - **Hora actual:** la de Chile, porque los eventos vienen sin zona horaria.
 - **Saturación en vivo:** se evalúa al recibir cada evento, porque no se puede saber si llegará otro del mismo minuto. El cálculo de la etapa 1 espera a que termine el minuto y puede diferir si en uno mismo entra una persona a C3 y sale otra.
+- **Saturación, solo hacia adelante:** los 60 minutos se cuentan desde la última alerta. Un evento tardío actualiza estados y cola, pero no emite alertas anteriores a la última. La persona responsable notó que el diseño de la IA no definía este caso y propuso esta regla, junto con usar una sola función para contar C3 en las etapas 1 y 2.
 - **Atrasos entre revisiones:** se registran también al recibir un `inicio_atencion`. Al cargar el archivo de una vez, la revisión periódica no vería a 31 personas que excedieron su tiempo y ya fueron atendidas.
 - **Pruebas:** `npm test` sigue sin Docker. `docker compose run --rm pruebas` ejecuta todas, incluidas las que usan Postgres.
 
-**Comprobado antes de programar,** con un prototipo: evaluar en vivo el archivo en su orden da las mismas 11 alertas. Con 20 mezclas al azar da entre 6 y 9, porque las alertas emitidas no se retiran.
+**Comprobado antes de programar,** con un prototipo: evaluar en vivo el archivo en su orden da las mismas 11 alertas. Con los eventos desordenados hasta unos 10 lugares da entre 9 y 11. Con 20 mezclas totales da entre 1 y 3, porque una alerta tardía bloquea las anteriores; los estados y la cola no se ven afectados.
 
-**Límite conocido:** cada consulta lee todos los eventos guardados. Para cientos o miles es rápido; con años de datos habría que archivar los antiguos.
+**Límites conocidos**
+- Cada consulta lee todos los eventos guardados. Para cientos o miles es rápido; con años de datos habría que archivar los antiguos.
+- Un evento tardío puede emitir una alerta de saturación atrasada si la última es aún más antigua. Se distingue porque se guardan la hora del evento y la de registro.
+- Un evento con una hora futura errónea puede emitir una alerta y bloquear las siguientes hasta una hora después de esa hora.

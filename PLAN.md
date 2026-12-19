@@ -40,7 +40,7 @@ El texto completo está en el portal del desafío y prevalece sobre este resumen
 - **D1. Evento tardío:** todo evento recibido se guarda. El estado de la persona se recalcula por `fecha_hora`, por lo que un evento rechazado pasa a válido si llega el que faltaba.
 - **D2. Hora de corte:** la cola se calcula a la hora que indique la consulta; si no se indica, a la hora actual.
 - **D3. Revisión periódica:** cada 30 segundos (configurable) se registran los escalamientos y los tiempos excedidos nuevos, una vez por persona, y luego se reintentan los pendientes. Al recibir un `inicio_atencion` también se registra si la persona ya había excedido su tiempo o escalado.
-- **D4. Saturación:** cuenta la categoría ya escalada, se evalúa al llegar cada evento, a la hora de ese evento, y se repite desde los 60 minutos. Una alerta ya emitida no se retira, aunque después llegue un evento tardío.
+- **D4. Saturación:** cuenta la categoría ya escalada, se evalúa al llegar cada evento, a la hora de ese evento, y se repite desde los 60 minutos de la última alerta. Solo avanza: una alerta emitida no se retira y un evento anterior a ella no emite otra.
 
 **Asignación de box**
 - **D5. Inicio:** el jefe de turno pide «asignar al siguiente»: la primera persona de la cola en `sin_solicitar`.
