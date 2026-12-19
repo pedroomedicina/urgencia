@@ -11,6 +11,10 @@ export type EnCola = {
   categoria_efectiva: Categoria;
   escalada: boolean;
   motivo: string | null;
+  /** Objetivo de la categoría original: es el plazo que se incumplió. */
+  objetivo_min: number;
+  /** Minutos sobre el objetivo; 0 si sigue dentro del plazo. */
+  exceso_min: number;
 };
 
 /**
@@ -59,6 +63,8 @@ export function calcularCola(personas: Iterable<Persona>, corte: string): EnCola
       categoria_efectiva: categoria,
       escalada: motivo !== null,
       motivo,
+      objetivo_min: OBJETIVO[original],
+      exceso_min: Math.max(0, espera - OBJETIVO[original]),
     });
   }
   return cola.sort(compararEnCola);

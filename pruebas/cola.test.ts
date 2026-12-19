@@ -79,6 +79,28 @@ test('R3: un empate se resuelve por llegada y después por código', () => {
   assert.deepEqual(orden(personas, '08:30'), ['D', 'B', 'C']);
 });
 
+test('R2: hay exceso al superar el objetivo, no al alcanzarlo', () => {
+  const exceso = (categoria: Categoria, hora: string) =>
+    calcularCola([enEspera('A', categoria, '08:00')], `${DIA}T${hora}`)[0]?.exceso_min;
+  assert.equal(exceso(1, '08:00'), 0);
+  assert.equal(exceso(1, '08:01'), 1);
+  assert.equal(exceso(2, '08:10'), 0);
+  assert.equal(exceso(2, '08:11'), 1);
+  assert.equal(exceso(3, '09:00'), 0);
+  assert.equal(exceso(3, '09:01'), 1);
+  assert.equal(exceso(4, '10:00'), 0);
+  assert.equal(exceso(4, '10:01'), 1);
+  assert.equal(exceso(5, '12:00'), 0);
+  assert.equal(exceso(5, '12:01'), 1);
+});
+
+test('R2: quien escaló mantiene el objetivo de su categoría original', () => {
+  const [persona] = calcularCola([enEspera('A', 4, '07:00')], `${DIA}T11:05`);
+  assert.equal(persona?.categoria_efectiva, 3);
+  assert.equal(persona?.objetivo_min, 120);
+  assert.equal(persona?.exceso_min, 125);
+});
+
 test('R2: los objetivos coinciden con los del archivo entregado', () => {
   const { objetivo } = leerJson<{ objetivo: Record<string, number> }>('tiempos_objetivo.json');
   const propios = Object.entries(OBJETIVO).map(([c, minutos]) => [`C${c}`, minutos]);
