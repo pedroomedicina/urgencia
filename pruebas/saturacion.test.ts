@@ -51,6 +51,19 @@ test('D4: no hay alerta hasta que llega un evento', () => {
   assert.deepEqual(horas([...base, ...ingreso('X', '13:00', 5)]), [`${DIA}T13:00`]);
 });
 
+test('D4: se evalúa una vez aplicados todos los eventos del mismo minuto', () => {
+  const eventos = ingresos(4, '08:00', 3);
+  // A las 09:00 entra una quinta persona a C3 y otra pasa a atención: quedan 4.
+  eventos.push(...ingreso('X', '09:00', 3), {
+    event_id: 'I',
+    paciente_id: 'C3-0',
+    tipo: 'inicio_atencion',
+    fecha_hora: `${DIA}T09:00`,
+    box: 'BOX-1',
+  });
+  assert.deepEqual(horas(eventos), []);
+});
+
 test('D1 y D4: el orden de recepción no cambia las alertas', () => {
   assert.deepEqual(alertasSaturacion(eventosDelDia.toReversed()), alertasSaturacion(eventosDelDia));
 });
