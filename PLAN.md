@@ -84,10 +84,10 @@ El texto completo está en el portal del desafío y prevalece sobre este resumen
 
 ### Etapa 2. Persistencia y API (75 min)
 - [x] 2.1 [A] Proponer tablas y endpoints. [R] Aprobarlos.
-- [ ] 2.2 [A] Recepción de eventos, con `event_id` único.
-- [ ] 2.3 [A] Consulta de cola, alertas y rechazos.
-- [ ] 2.4 [A] Registro de cada cambio de estado con su motivo.
-- [ ] 2.5 [A] Revisión periódica, sin reintentos todavía (D3).
+- [x] 2.2 [A] Recepción de eventos, con `event_id` único.
+- [x] 2.3 [A] Consulta de cola, alertas y rechazos.
+- [x] 2.4 [A] Registro de cada cambio de estado con su motivo.
+- [x] 2.5 [A] Revisión periódica, sin reintentos todavía (D3).
 
 **Cierre:** la API reproduce los resultados de la etapa 1. Reenviar el archivo completo y reiniciar el servicio no cambia el resultado.
 

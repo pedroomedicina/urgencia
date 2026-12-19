@@ -93,3 +93,15 @@ El historial derivado se probó con el archivo en orden, 200 desórdenes leves y
 - Cada consulta lee todos los eventos guardados. Para cientos o miles es rápido; con años de datos habría que archivar los antiguos.
 - Un evento tardío puede emitir una alerta de saturación atrasada si la última es aún más antigua. Se distingue porque se guardan la hora del evento y la de registro.
 - Un evento con una hora futura errónea puede emitir una alerta y bloquear las siguientes hasta una hora después de esa hora.
+
+**Qué hizo la IA:** escribió el código, las tablas y las pruebas, y ejecutó las validaciones.
+
+**Qué se corrigió**
+- Las pruebas con Postgres quedaban colgadas: la base temporal se intentaba borrar con el servicio aún conectado. Ahora primero se detiene el servicio, y cada prueba tiene un tiempo máximo.
+- La IA introdujo 10 errores a propósito en el código nuevo y las pruebas detectaron 7. Agregó dos pruebas, para eventos tardíos y para ingresos simultáneos, que detectan otros dos. El décimo no cambia ningún resultado; la prueba escrita para él no comprobaba nada y se quitó.
+
+**Cómo se validó**
+- `docker compose run --build --rm pruebas`: revisión de tipos y 56 pruebas correctas.
+- Servicio real en Docker, con el archivo completo: 298 eventos aceptados, 9 duplicados y 4 rechazados. La cola de las 12:00 y las 11 alertas de saturación son las esperadas.
+- Reenviar el archivo, reiniciar el servicio y reiniciar la base no cambió ninguna respuesta de las consultas probadas.
+- Con la base detenida, las consultas responden 500; al volver la base, funcionan sin reiniciar el servicio.
