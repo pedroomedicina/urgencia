@@ -58,8 +58,8 @@ La IA propuso este diseño y la persona responsable lo aprobó antes de escribir
 
 | Tabla | Qué guarda | Evita repetidos con |
 |---|---|---|
-| `eventos` | Todo evento con formato válido, aunque esté fuera de orden, y cuándo se recibió | `event_id` único |
-| `cambios` | Cada cambio de estado o escalamiento, con su motivo; solo se agregan filas | Un escalamiento por persona |
+| `eventos` | Todo evento con formato válido, aunque esté fuera de orden, con su hora y número de recepción | `event_id` único |
+| `cambios` | Lo que no se deduce de los eventos: por ahora, los escalamientos con su motivo; solo se agregan filas | Un escalamiento por persona |
 | `alertas` | Saturación y tiempo excedido | Un tiempo excedido por persona; saturación cada 60 minutos |
 
 **Endpoints**
@@ -80,11 +80,16 @@ La IA propuso este diseño y la persona responsable lo aprobó antes de escribir
 - **Saturación en vivo:** se evalúa al recibir cada evento, porque no se puede saber si llegará otro del mismo minuto. El cálculo de la etapa 1 espera a que termine el minuto y puede diferir si en uno mismo entra una persona a C3 y sale otra.
 - **Saturación, solo hacia adelante:** los 60 minutos se cuentan desde la última alerta. Un evento tardío actualiza estados y cola, pero no emite alertas anteriores a la última. La persona responsable notó que el diseño de la IA no definía este caso y propuso esta regla, junto con usar una sola función para contar C3 en las etapas 1 y 2.
 - **Atrasos entre revisiones:** se registran también al recibir un `inicio_atencion`. Al cargar el archivo de una vez, la revisión periódica no vería a 31 personas que excedieron su tiempo y ya fueron atendidas.
+- **Historial derivado:** los cambios de estado se calculan desde `eventos` y no se copian en `cambios`. La persona responsable planteó tres opciones (derivar, recalcular filas guardadas o una bitácora que no se corrige) y eligió esta después de pedir evidencia.
+- **Reloj de la revisión periódica:** la hora actual se puede reemplazar en las pruebas y el intervalo se configura con `INTERVALO_REVISION_MS`; con 0 se desactiva. La persona responsable notó que, con el reloj real, los datos del 16-12 generarían unas 40 alertas al cargarlos. No hay un endpoint para revisar a una hora elegida, porque dejaría registradas alertas que no ocurrieron.
 - **Pruebas:** `npm test` sigue sin Docker. `docker compose run --rm pruebas` ejecuta todas, incluidas las que usan Postgres.
 
 **Comprobado antes de programar,** con un prototipo: evaluar en vivo el archivo en su orden da las mismas 11 alertas. Con los eventos desordenados hasta unos 10 lugares da entre 9 y 11. Con 20 mezclas totales da entre 1 y 3, porque una alerta tardía bloquea las anteriores; los estados y la cola no se ven afectados.
 
+El historial derivado se probó con el archivo en orden, 200 desórdenes leves y 200 mezclas totales. Nunca contradijo al estado ni a los rechazos, y fue siempre idéntico. La bitácora sin correcciones mostró una llegada luego rechazada (`EV-0111`) en 89 de las 200 mezclas totales; en los demás casos no hubo diferencia.
+
 **Límites conocidos**
+- Un escalamiento registrado se conserva aunque un evento tardío lo contradiga.
 - Cada consulta lee todos los eventos guardados. Para cientos o miles es rápido; con años de datos habría que archivar los antiguos.
 - Un evento tardío puede emitir una alerta de saturación atrasada si la última es aún más antigua. Se distingue porque se guardan la hora del evento y la de registro.
 - Un evento con una hora futura errónea puede emitir una alerta y bloquear las siguientes hasta una hora después de esa hora.
