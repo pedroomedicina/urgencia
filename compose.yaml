@@ -1,0 +1,31 @@
+name: urgencia
+
+services:
+  base:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: urgencia
+      POSTGRES_DB: urgencia
+      # Sin contraseña: la base solo es accesible desde la red interna de Docker.
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - datos_base:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U urgencia -d urgencia"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  servicio:
+    build: .
+    environment:
+      DATABASE_URL: postgres://urgencia@base:5432/urgencia
+      PUERTO: "3000"
+    ports:
+      - "127.0.0.1:${PUERTO_LOCAL:-3000}:3000"
+    depends_on:
+      base:
+        condition: service_healthy
+
+volumes:
+  datos_base:
