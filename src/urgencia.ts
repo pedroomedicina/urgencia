@@ -1,12 +1,23 @@
 import type pg from 'pg';
 import { enTransaccion } from './base.ts';
-import { procesar } from './reglas/estados.ts';
+import { calcularCola, type EnCola } from './reglas/cola.ts';
+import { procesar, type Rechazo } from './reglas/estados.ts';
 import type { Evento } from './reglas/eventos.ts';
+import { evaluarSaturacion } from './reglas/saturacion.ts';
 
 export type Recepcion = {
   event_id: string;
   resultado: 'aceptado' | 'duplicado' | 'rechazado';
   motivo?: string;
+};
+
+export type Alerta = {
+  id: number;
+  tipo: 'saturacion' | 'tiempo_excedido';
+  paciente_id: string | null;
+  hora: string;
+  detalle: string;
+  registrada_en: Date;
 };
 
 export type Urgencia = ReturnType<typeof crearUrgencia>;
@@ -34,6 +45,20 @@ async function leerEventos(
   return rows.map((fila) => fila.evento);
 }
 
+/** Emite la alerta de saturación si corresponde a la hora del evento recibido (D4). */
+async function revisarSaturacion(conexion: pg.PoolClient, hora: string): Promise<void> {
+  const { rows } = await conexion.query<{ ultima: string | null }>(
+    `SELECT to_char(max(hora), ${HORA}) AS ultima FROM alertas WHERE tipo = 'saturacion'`,
+  );
+  const { personas } = procesar(await leerEventos(conexion, { hasta: hora }));
+  const alerta = evaluarSaturacion(personas.values(), hora, rows[0]?.ultima ?? null);
+  if (!alerta) return;
+  await conexion.query(`INSERT INTO alertas (tipo, hora, detalle) VALUES ('saturacion', $1, $2)`, [
+    hora,
+    `${alerta.personas_en_c3} personas esperando en C3`,
+  ]);
+}
+
 export function crearUrgencia(base: pg.Pool) {
   return {
     /** Guarda un evento. Uno repetido no tiene efecto; uno fuera de orden queda guardado (D1). */
@@ -54,6 +79,7 @@ export function crearUrgencia(base: pg.Pool) {
           ],
         );
         if (rowCount === 0) return { event_id, resultado: 'duplicado' };
+        await revisarSaturacion(conexion, evento.fecha_hora);
 
         const { rechazos } = procesar(await leerEventos(conexion, { persona: paciente_id }));
         const rechazo = rechazos.find((r) => r.event_id === event_id);
@@ -61,6 +87,25 @@ export function crearUrgencia(base: pg.Pool) {
           ? { event_id, resultado: 'rechazado', motivo: rechazo.motivo }
           : { event_id, resultado: 'aceptado' };
       });
+    },
+
+    /** Cola a una hora (D2), con lo ocurrido hasta entonces. */
+    async cola(hora: string): Promise<EnCola[]> {
+      const { personas } = procesar(await leerEventos(base, { hasta: hora }));
+      return calcularCola(personas.values(), hora);
+    },
+
+    async alertas(): Promise<Alerta[]> {
+      const { rows } = await base.query<Alerta>(
+        `SELECT id::int, tipo, paciente_id, to_char(hora, ${HORA}) AS hora, detalle, registrada_en
+           FROM alertas ORDER BY alertas.hora, id`,
+      );
+      return rows;
+    },
+
+    /** Eventos fuera de orden según lo recibido hasta ahora (D1). */
+    async rechazos(): Promise<Rechazo[]> {
+      return procesar(await leerEventos(base)).rechazos;
     },
   };
 }

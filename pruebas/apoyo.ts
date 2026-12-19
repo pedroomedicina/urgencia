@@ -30,7 +30,8 @@ export const ejemplos = leerJson<{
 }>('ejemplos_aceptacion.json');
 
 /** Los 311 eventos del archivo, en su orden original. */
-export const eventosDelDia: Evento[] = leer('eventos.jsonl')
+export const archivoDelDia = leer('eventos.jsonl');
+export const eventosDelDia: Evento[] = archivoDelDia
   .trim()
   .split('\n')
   .map((linea) => JSON.parse(linea) as Evento);

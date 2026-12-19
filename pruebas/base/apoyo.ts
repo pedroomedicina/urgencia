@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { test, type TestContext } from 'node:test';
 import pg from 'pg';
 import { abrirBase, prepararBase } from '../../src/base.ts';
+import { horaDeChile } from '../../src/reloj.ts';
 import { crearRutas } from '../../src/rutas.ts';
 import { crearServidor } from '../../src/servidor.ts';
 import { crearUrgencia } from '../../src/urgencia.ts';
@@ -26,11 +27,11 @@ async function administrar(orden: string): Promise<void> {
 }
 
 /** Inicia el servicio completo sobre esa base, como lo hace `principal.ts`. */
-async function iniciar(url: string) {
+async function iniciar(url: string, ahora: () => string) {
   const base = abrirBase(url);
   await prepararBase(base);
   const urgencia = crearUrgencia(base);
-  const servidor = crearServidor({ comprobarBase: async () => {}, rutas: crearRutas(urgencia) });
+  const servidor = crearServidor({ comprobarBase: async () => {}, rutas: crearRutas(urgencia, ahora) });
   servidor.listen(0, '127.0.0.1');
   await once(servidor, 'listening');
   const origen = `http://127.0.0.1:${(servidor.address() as AddressInfo).port}`;
@@ -76,8 +77,8 @@ export async function crearEntorno(t: TestContext) {
     await administrar(`DROP DATABASE ${nombre}`);
   });
   return {
-    iniciar: async () => {
-      const servicio = await iniciar(url.href);
+    iniciar: async (ahora: () => string = horaDeChile) => {
+      const servicio = await iniciar(url.href, ahora);
       activos.add(servicio);
       return servicio;
     },
@@ -85,6 +86,6 @@ export async function crearEntorno(t: TestContext) {
   };
 }
 
-export async function iniciarConBaseNueva(t: TestContext) {
-  return (await crearEntorno(t)).iniciar();
+export async function iniciarConBaseNueva(t: TestContext, ahora?: () => string) {
+  return (await crearEntorno(t)).iniciar(ahora);
 }

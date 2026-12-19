@@ -1,4 +1,5 @@
-import { FormatoInvalido, leerEvento } from './reglas/formato.ts';
+import { esHora, FormatoInvalido, leerEvento } from './reglas/formato.ts';
+import { horaDeChile } from './reloj.ts';
 import type { Ruta } from './servidor.ts';
 import type { Recepcion, Urgencia } from './urgencia.ts';
 
@@ -44,7 +45,7 @@ async function recibirLote(urgencia: Urgencia, cuerpo: string) {
   };
 }
 
-export function crearRutas(urgencia: Urgencia): Ruta[] {
+export function crearRutas(urgencia: Urgencia, ahora: () => string = horaDeChile): Ruta[] {
   return [
     {
       metodo: 'POST',
@@ -58,6 +59,26 @@ export function crearRutas(urgencia: Urgencia): Ruta[] {
       metodo: 'POST',
       ruta: /^\/eventos\/lote$/,
       atender: async ({ cuerpo }) => ({ estado: 200, cuerpo: await recibirLote(urgencia, cuerpo) }),
+    },
+    {
+      metodo: 'GET',
+      ruta: /^\/cola$/,
+      atender: async ({ consulta }) => {
+        const hora = consulta.get('hora') ?? ahora();
+        if (!esHora(hora)) throw new FormatoInvalido('hora: se espera AAAA-MM-DDTHH:MM');
+        const personas = await urgencia.cola(hora);
+        return { estado: 200, cuerpo: { hora, total: personas.length, personas } };
+      },
+    },
+    {
+      metodo: 'GET',
+      ruta: /^\/alertas$/,
+      atender: async () => ({ estado: 200, cuerpo: { alertas: await urgencia.alertas() } }),
+    },
+    {
+      metodo: 'GET',
+      ruta: /^\/rechazos$/,
+      atender: async () => ({ estado: 200, cuerpo: { rechazos: await urgencia.rechazos() } }),
     },
   ];
 }

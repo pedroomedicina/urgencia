@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
-import { eventosDelDia } from '../apoyo.ts';
+import { archivoDelDia } from '../apoyo.ts';
 import { iniciarConBaseNueva, pruebaConBase } from './apoyo.ts';
 
 const DIA = '2026-12-16';
 const llegada = { event_id: 'E1', paciente_id: 'PAC-1', tipo: 'llegada', fecha_hora: `${DIA}T08:00` };
 const triage = { event_id: 'E2', paciente_id: 'PAC-1', tipo: 'triage', fecha_hora: `${DIA}T08:10`, categoria: 3 };
 const alta = { event_id: 'E4', paciente_id: 'PAC-1', tipo: 'alta', fecha_hora: `${DIA}T09:30` };
-const archivo = eventosDelDia.map((evento) => JSON.stringify(evento)).join('\n');
 
 pruebaConBase('POST /eventos: 201 aceptado, 200 duplicado y 409 fuera de orden', async (t) => {
   const { enviar, base } = await iniciarConBaseNueva(t);
@@ -49,10 +48,10 @@ pruebaConBase('POST /eventos: el mismo evento enviado 20 veces a la vez se acept
 
 pruebaConBase('POST /eventos/lote: recibe el archivo completo, y repetirlo no agrega nada', async (t) => {
   const { enviar, base } = await iniciarConBaseNueva(t);
-  const { resultados, ...primera } = (await enviar('/eventos/lote', archivo)).cuerpo;
+  const { resultados, ...primera } = (await enviar('/eventos/lote', archivoDelDia)).cuerpo;
   assert.deepEqual(primera, { recibidos: 311, aceptados: 298, duplicados: 9, rechazados: 4, invalidos: 0 });
   assert.equal(resultados.length, 311);
-  const { resultados: _, ...segunda } = (await enviar('/eventos/lote', archivo)).cuerpo;
+  const { resultados: _, ...segunda } = (await enviar('/eventos/lote', archivoDelDia)).cuerpo;
   assert.deepEqual(segunda, { recibidos: 311, aceptados: 0, duplicados: 311, rechazados: 0, invalidos: 0 });
   assert.equal((await base.query('SELECT 1 FROM eventos')).rowCount, 302);
 });

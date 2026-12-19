@@ -15,3 +15,14 @@ CREATE TABLE IF NOT EXISTS eventos (
   CHECK ((tipo = 'inicio_atencion') = (box IS NOT NULL))
 );
 CREATE INDEX IF NOT EXISTS eventos_por_persona ON eventos (paciente_id);
+
+CREATE TABLE IF NOT EXISTS alertas (
+  id            bigint PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+  tipo          text NOT NULL CHECK (tipo IN ('saturacion', 'tiempo_excedido')),
+  paciente_id   text,
+  -- Hora a la que corresponde la alerta; puede ser anterior a su registro.
+  hora          timestamp(0) NOT NULL,
+  detalle       text NOT NULL,
+  registrada_en timestamptz NOT NULL DEFAULT now(),
+  CHECK ((tipo = 'saturacion') = (paciente_id IS NULL))
+);
