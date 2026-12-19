@@ -19,3 +19,29 @@ Registro por etapa: qué se decidió, qué hizo la IA, qué se corrigió y cómo
 - `docker compose up --build`: el servicio y Postgres quedan funcionando.
 - Base detenida: `/salud` responde 503. Base iniciada de nuevo: responde 200 sin reiniciar el servicio.
 - Un error de tipos introducido a propósito hace fallar la revisión.
+
+## Etapa 1. Reglas
+
+La persona responsable confirmó D1, D2 y D4 antes de empezar.
+
+**Decisiones de detalle** (no estaban en el plan; las tomó la IA)
+- **Reglas sin base ni reloj.** Son funciones que reciben eventos y una hora de corte. Están en `src/reglas/`.
+- **Mismo minuto, misma persona:** los eventos se ordenan según el proceso (llegada, triage, inicio de atención, egreso). Los datos no traen este caso.
+- **Empate en la cola:** a igual categoría y espera, va primero quien llegó antes; si persiste, decide el código de la persona.
+- **Saturación con varios eventos en un minuto:** se evalúa una vez, con todos ya aplicados. Así no influye el orden en que se reciben.
+- **Tiempo excedido:** se mide sobre el objetivo de la categoría original, también si la persona escaló.
+- **`event_id` repetido con otro contenido:** vale el primero recibido. En los datos, las 9 repeticiones son idénticas.
+
+**Límites conocidos**
+- La saturación solo se evalúa cuando hay un evento (D4). Si alguien sube a C3 por el paso del tiempo, la alerta sale con el evento siguiente.
+- El enunciado no tiene un evento para quien se va sin ser atendido. Un alta sin inicio de atención se rechaza y la persona sigue en la cola.
+
+**Qué hizo la IA:** escribió las reglas y las pruebas, y ejecutó las validaciones.
+
+**Qué se corrigió:** la IA introdujo 13 errores a propósito en una copia del código y las pruebas detectaron 11. Reforzó las pruebas para detectar los otros dos, ambos sobre eventos en el mismo minuto.
+
+**Cómo se validó**
+- `npm test`: revisión de tipos y 27 pruebas correctas, con CA1 a CA4.
+- A las 12:00: 161 eventos, 5 duplicados, los 4 rechazos y la cola de 25 personas, iguales a lo esperado.
+- Día completo: coinciden las 11 alertas de saturación.
+- 200 mezclas al azar del archivo: mismos estados, rechazos, cola y alertas que en orden. Fue una comprobación puntual; la prueba permanente corresponde al paso 4.1.

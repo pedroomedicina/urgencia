@@ -74,10 +74,10 @@ El texto completo está en el portal del desafío y prevalece sobre este resumen
 **Cierre:** un comando levanta el servicio con Postgres, otro ejecuta una prueba que pasa y `main` está en GitHub.
 
 ### Etapa 1. Reglas, sin base de datos (60 min)
-- [ ] 1.1 [A] Estados, duplicados y rechazos (D1).
-- [ ] 1.2 [A] Cola y escalamiento con motivo (D2).
-- [ ] 1.3 [A] Tiempo objetivo excedido.
-- [ ] 1.4 [A] Saturación (D4).
+- [x] 1.1 [A] Estados, duplicados y rechazos (D1).
+- [x] 1.2 [A] Cola y escalamiento con motivo (D2).
+- [x] 1.3 [A] Tiempo objetivo excedido.
+- [x] 1.4 [A] Saturación (D4).
 - [ ] 1.5 [R] Leer el código y explicar el orden de la cola de CA1.
 
 **Cierre:** pasan CA1 a CA4. A las 12:00 hay 161 eventos, 5 duplicados, 4 rechazos y la cola esperada de 25 personas. En el día completo coinciden las 11 alertas de saturación.
