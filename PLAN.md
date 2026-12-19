@@ -22,7 +22,7 @@ Construir un servicio en TypeScript con Postgres que recibe eventos de urgencia,
 
 ## 3. Reglas del enunciado
 
-El texto completo está en `datos/ENUNCIADO.md` y prevalece sobre este resumen.
+El texto completo está en el portal del desafío y prevalece sobre este resumen. Hay una copia local en `datos/ENUNCIADO.md`, que Git ignora y no se publica (Términos de uso, sección 6).
 
 | Regla | Resumen | Paso | Criterio |
 |---|---|---|---|
@@ -68,7 +68,7 @@ El texto completo está en `datos/ENUNCIADO.md` y prevalece sobre este resumen.
 ### Etapa 0. Base (25 min)
 - [ ] 0.1 [R] Abrir Docker Desktop.
 - [ ] 0.2 [A] Crear el proyecto TypeScript con pruebas, Postgres en Docker y `.gitignore`.
-- [x] 0.3 [A] Guardar en `datos/` el enunciado y los cinco archivos del paquete.
+- [x] 0.3 [A] Guardar en `datos/` los cinco archivos del paquete y la copia local del enunciado.
 - [ ] 0.4 [R] Crear en GitHub un repositorio privado y vacío. [A] Conectarlo y subir `main`.
 
 **Cierre:** un comando levanta el servicio con Postgres, otro ejecuta una prueba que pasa y `main` está en GitHub.
