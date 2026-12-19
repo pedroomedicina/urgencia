@@ -93,3 +93,25 @@ test('a las 12:00 hay 161 eventos, 5 duplicados y los 4 rechazos esperados', () 
   assert.equal(duplicados.length, esperado.duplicados_ignorados);
   assert.deepEqual(rechazos.map((r) => r.event_id), esperado.rechazados);
 });
+
+test('cada cambio de estado queda con su evento y su motivo', () => {
+  const { transiciones } = procesar([llegada, triage, inicio, alta]);
+  assert.deepEqual(
+    transiciones.map(({ event_id, anterior, nuevo, motivo }) => [event_id, anterior, nuevo, motivo]),
+    [
+      ['E1', null, 'esperando_triage', 'llegada'],
+      ['E2', 'esperando_triage', 'en_espera', 'triage en C3'],
+      ['E3', 'en_espera', 'en_atencion', 'inicio de atención en BOX-1'],
+      ['E4', 'en_atencion', 'egresada', 'alta'],
+    ],
+  );
+});
+
+test('el historial nunca contradice al estado ni a los rechazos', () => {
+  const { personas, rechazos, transiciones } = procesar(eventosDelDia.toReversed());
+  const ultimo = new Map(transiciones.map((t) => [t.paciente_id, t.nuevo]));
+  assert.deepEqual(ultimo, new Map([...personas].map(([id, p]) => [id, p.estado])));
+  const conCambio = new Set(transiciones.map((t) => t.event_id));
+  assert.ok(rechazos.every((r) => !conCambio.has(r.event_id)));
+  assert.deepEqual(transiciones, procesar(eventosDelDia).transiciones);
+});

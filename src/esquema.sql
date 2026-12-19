@@ -26,3 +26,19 @@ CREATE TABLE IF NOT EXISTS alertas (
   registrada_en timestamptz NOT NULL DEFAULT now(),
   CHECK ((tipo = 'saturacion') = (paciente_id IS NULL))
 );
+CREATE UNIQUE INDEX IF NOT EXISTS un_tiempo_excedido_por_persona
+  ON alertas (paciente_id) WHERE tipo = 'tiempo_excedido';
+
+-- Solo lo que no se deduce de los eventos. Nunca se modifica ni se borra.
+CREATE TABLE IF NOT EXISTS cambios (
+  id            bigint PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+  tipo          text NOT NULL CHECK (tipo IN ('escalamiento')),
+  paciente_id   text NOT NULL,
+  hora          timestamp(0) NOT NULL,
+  anterior      text NOT NULL,
+  nuevo         text NOT NULL,
+  motivo        text NOT NULL,
+  registrado_en timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS un_escalamiento_por_persona
+  ON cambios (paciente_id) WHERE tipo = 'escalamiento';

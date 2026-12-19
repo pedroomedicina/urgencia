@@ -1,8 +1,8 @@
 import type pg from 'pg';
 import { enTransaccion } from './base.ts';
 import { calcularCola, type EnCola } from './reglas/cola.ts';
-import { procesar, type Rechazo } from './reglas/estados.ts';
-import type { Evento } from './reglas/eventos.ts';
+import { procesar, type Persona, type Rechazo } from './reglas/estados.ts';
+import { compararTexto, type Evento } from './reglas/eventos.ts';
 import { evaluarSaturacion } from './reglas/saturacion.ts';
 
 export type Recepcion = {
@@ -18,6 +18,16 @@ export type Alerta = {
   hora: string;
   detalle: string;
   registrada_en: Date;
+};
+
+export type Cambio = {
+  hora: string;
+  tipo: 'estado' | 'escalamiento';
+  anterior: string | null;
+  nuevo: string;
+  motivo: string;
+  /** Evento que produjo el cambio; `null` si lo produjo el paso del tiempo. */
+  event_id: string | null;
 };
 
 export type Urgencia = ReturnType<typeof crearUrgencia>;
@@ -59,6 +69,42 @@ async function revisarSaturacion(conexion: pg.PoolClient, hora: string): Promise
   ]);
 }
 
+/** Registra quién excedió su tiempo o escaló, una sola vez por persona (D3). */
+async function registrarAtrasos(
+  conexion: pg.PoolClient,
+  cola: readonly EnCola[],
+  hora: string,
+): Promise<void> {
+  for (const p of cola) {
+    if (p.exceso_min > 0) {
+      const detalle = `espera ${p.espera_min} min > ${p.objetivo_min} min (C${p.categoria_original})`;
+      await conexion.query(
+        `INSERT INTO alertas (tipo, paciente_id, hora, detalle)
+         VALUES ('tiempo_excedido', $1, $2, $3) ON CONFLICT DO NOTHING`,
+        [p.paciente_id, hora, detalle],
+      );
+    }
+    if (p.escalada) {
+      await conexion.query(
+        `INSERT INTO cambios (tipo, paciente_id, hora, anterior, nuevo, motivo)
+         VALUES ('escalamiento', $1, $2, $3, $4, $5) ON CONFLICT DO NOTHING`,
+        [p.paciente_id, hora, `C${p.categoria_original}`, `C${p.categoria_efectiva}`, p.motivo],
+      );
+    }
+  }
+}
+
+/**
+ * Registra el atraso de quien ya inició atención, medido a esa hora. La revisión
+ * periódica no lo vería, porque ya no está en la cola.
+ */
+async function registrarAtrasoAlIniciar(conexion: pg.PoolClient, persona: Persona): Promise<void> {
+  if (!('inicio' in persona)) return;
+  const { paciente_id, llegada, triage, inicio } = persona;
+  const cola = calcularCola([{ estado: 'en_espera', paciente_id, llegada, triage }], inicio);
+  await registrarAtrasos(conexion, cola, inicio);
+}
+
 export function crearUrgencia(base: pg.Pool) {
   return {
     /** Guarda un evento. Uno repetido no tiene efecto; uno fuera de orden queda guardado (D1). */
@@ -81,7 +127,11 @@ export function crearUrgencia(base: pg.Pool) {
         if (rowCount === 0) return { event_id, resultado: 'duplicado' };
         await revisarSaturacion(conexion, evento.fecha_hora);
 
-        const { rechazos } = procesar(await leerEventos(conexion, { persona: paciente_id }));
+        const eventos = await leerEventos(conexion, { persona: paciente_id });
+        const { personas, rechazos } = procesar(eventos);
+        const persona = personas.get(paciente_id);
+        if (persona) await registrarAtrasoAlIniciar(conexion, persona);
+
         const rechazo = rechazos.find((r) => r.event_id === event_id);
         return rechazo
           ? { event_id, resultado: 'rechazado', motivo: rechazo.motivo }
@@ -106,6 +156,31 @@ export function crearUrgencia(base: pg.Pool) {
     /** Eventos fuera de orden según lo recibido hasta ahora (D1). */
     async rechazos(): Promise<Rechazo[]> {
       return procesar(await leerEventos(base)).rechazos;
+    },
+
+    /** Estado actual e historial: lo que se deduce de los eventos más lo guardado en `cambios`. */
+    async persona(id: string): Promise<{ persona: Persona; historial: Cambio[] } | null> {
+      const { personas, transiciones } = procesar(await leerEventos(base, { persona: id }));
+      const persona = personas.get(id);
+      if (!persona) return null;
+      const { rows: guardados } = await base.query<Cambio>(
+        `SELECT to_char(hora, ${HORA}) AS hora, tipo, anterior, nuevo, motivo, NULL AS event_id
+           FROM cambios WHERE paciente_id = $1 ORDER BY cambios.hora, id`,
+        [id],
+      );
+      const deEventos = transiciones.map(
+        ({ hora, anterior, nuevo, motivo, event_id }): Cambio => ({
+          hora,
+          tipo: 'estado',
+          anterior,
+          nuevo,
+          motivo,
+          event_id,
+        }),
+      );
+      // El orden es estable: en un mismo minuto, el escalamiento queda antes del inicio de atención.
+      const historial = [...guardados, ...deEventos].sort((a, b) => compararTexto(a.hora, b.hora));
+      return { persona, historial };
     },
   };
 }

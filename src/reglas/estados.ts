@@ -17,6 +17,15 @@ export type Persona = { paciente_id: string; llegada: string } & (
     }
 );
 
+export type Transicion = {
+  event_id: string;
+  paciente_id: string;
+  hora: string;
+  anterior: Persona['estado'] | null;
+  nuevo: Persona['estado'];
+  motivo: string;
+};
+
 export type Rechazo = { event_id: string; paciente_id: string; motivo: string };
 
 export type Resultado = {
@@ -24,6 +33,8 @@ export type Resultado = {
   /** `event_id` de cada repetición ignorada. */
   duplicados: string[];
   rechazos: Rechazo[];
+  /** Cambios de estado producidos por los eventos válidos, en el orden en que ocurrieron. */
+  transiciones: Transicion[];
 };
 
 /** Aplica un evento a una persona. Devuelve `null` si está fuera de orden. */
@@ -53,6 +64,19 @@ export function aplicar(persona: Persona | undefined, evento: Evento): Persona |
   }
 }
 
+function motivoDe(evento: Evento): string {
+  switch (evento.tipo) {
+    case 'triage':
+      return `triage en C${evento.categoria}`;
+    case 'inicio_atencion':
+      return `inicio de atención en ${evento.box}`;
+    case 'hospitalizacion':
+      return 'hospitalización';
+    default:
+      return evento.tipo;
+  }
+}
+
 /** Separa las repeticiones y deja los eventos en el orden en que ocurrieron. */
 export function ordenar(recibidos: readonly Evento[]): { eventos: Evento[]; duplicados: string[] } {
   const unicos = new Map<string, Evento>();
@@ -72,16 +96,25 @@ export function procesar(recibidos: readonly Evento[]): Resultado {
   const { eventos, duplicados } = ordenar(recibidos);
   const personas = new Map<string, Persona>();
   const rechazos: Rechazo[] = [];
+  const transiciones: Transicion[] = [];
   for (const evento of eventos) {
     const { event_id, paciente_id, tipo } = evento;
     const actual = personas.get(paciente_id);
     const siguiente = aplicar(actual, evento);
     if (siguiente) {
       personas.set(paciente_id, siguiente);
+      transiciones.push({
+        event_id,
+        paciente_id,
+        hora: evento.fecha_hora,
+        anterior: actual?.estado ?? null,
+        nuevo: siguiente.estado,
+        motivo: motivoDe(evento),
+      });
     } else {
       const motivo = `${tipo} fuera de orden: estado ${actual?.estado ?? 'sin_llegada'}`;
       rechazos.push({ event_id, paciente_id, motivo });
     }
   }
-  return { personas, duplicados, rechazos };
+  return { personas, duplicados, rechazos, transiciones };
 }

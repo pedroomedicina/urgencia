@@ -80,5 +80,15 @@ export function crearRutas(urgencia: Urgencia, ahora: () => string = horaDeChile
       ruta: /^\/rechazos$/,
       atender: async () => ({ estado: 200, cuerpo: { rechazos: await urgencia.rechazos() } }),
     },
+    {
+      metodo: 'GET',
+      ruta: /^\/personas\/([A-Za-z0-9_-]+)$/,
+      atender: async ({ parametro = '' }) => {
+        const encontrada = await urgencia.persona(parametro);
+        return encontrada
+          ? { estado: 200, cuerpo: encontrada }
+          : { estado: 404, cuerpo: { error: 'persona_no_encontrada' } };
+      },
+    },
   ];
 }
