@@ -47,3 +47,40 @@ La persona responsable confirmó D1, D2 y D4 antes de empezar.
 - 200 mezclas al azar del archivo: mismos estados, rechazos, cola y alertas que en orden. Fue una comprobación puntual; la prueba permanente corresponde al paso 4.1.
 
 **Revisión de la persona responsable (paso 1.5):** repasó las funciones principales con la guía de la IA y explicó con sus palabras el orden de CA1, el escalamiento, el evento tardío y la repetición de la alerta de saturación. Aprobó la etapa y estos detalles: el desempate en la cola, el orden dentro de un mismo minuto, la medida del tiempo excedido y la regla del `event_id` repetido.
+
+## Etapa 2. Persistencia y API
+
+La IA propuso este diseño y la persona responsable lo aprobó antes de escribir código, con los ajustes a D3 y D4 en `PLAN.md`.
+
+**Idea central.** Se guardan los eventos, no el estado actual. La cola y los estados se calculan desde ellos con las reglas de la etapa 1. Un reinicio no pierde nada y un evento tardío se resuelve al recalcular (D1).
+
+**Tablas**
+
+| Tabla | Qué guarda | Evita repetidos con |
+|---|---|---|
+| `eventos` | Todo evento con formato válido, aunque esté fuera de orden, y cuándo se recibió | `event_id` único |
+| `cambios` | Cada cambio de estado o escalamiento, con su motivo; solo se agregan filas | Un escalamiento por persona |
+| `alertas` | Saturación y tiempo excedido | Un tiempo excedido por persona; saturación cada 60 minutos |
+
+**Endpoints**
+
+| Endpoint | Qué hace |
+|---|---|
+| `POST /eventos` | Recibe un evento y responde `aceptado`, `duplicado` o `rechazado`, con el motivo |
+| `POST /eventos/lote` | Recibe un archivo con un evento por línea y responde línea por línea |
+| `GET /cola?hora=` | Cola ordenada, con espera, escalamiento y minutos excedidos |
+| `GET /alertas` | Alertas emitidas |
+| `GET /rechazos` | Eventos fuera de orden en este momento, con su motivo |
+| `GET /personas/{id}` | Estado actual e historial de una persona |
+
+**Decisiones**
+- **Sin framework web.** Son seis rutas. El esfuerzo está en las reglas y en el conector, y hay menos dependencias que explicar. Cambiarlo después solo afectaría a la capa HTTP.
+- **Códigos HTTP:** 201 aceptado, 200 duplicado, 409 fuera de orden (queda guardado) y 400 con formato inválido (no se guarda).
+- **Hora actual:** la de Chile, porque los eventos vienen sin zona horaria.
+- **Saturación en vivo:** se evalúa al recibir cada evento, porque no se puede saber si llegará otro del mismo minuto. El cálculo de la etapa 1 espera a que termine el minuto y puede diferir si en uno mismo entra una persona a C3 y sale otra.
+- **Atrasos entre revisiones:** se registran también al recibir un `inicio_atencion`. Al cargar el archivo de una vez, la revisión periódica no vería a 31 personas que excedieron su tiempo y ya fueron atendidas.
+- **Pruebas:** `npm test` sigue sin Docker. `docker compose run --rm pruebas` ejecuta todas, incluidas las que usan Postgres.
+
+**Comprobado antes de programar,** con un prototipo: evaluar en vivo el archivo en su orden da las mismas 11 alertas. Con 20 mezclas al azar da entre 6 y 9, porque las alertas emitidas no se retiran.
+
+**Límite conocido:** cada consulta lee todos los eventos guardados. Para cientos o miles es rápido; con años de datos habría que archivar los antiguos.
