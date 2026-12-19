@@ -1,6 +1,17 @@
-FROM node:22-alpine
+FROM node:22-alpine AS comun
 WORKDIR /app
 COPY package.json package-lock.json ./
+
+FROM comun AS pruebas
+RUN npm ci
+COPY tsconfig.json ./
+COPY src ./src
+COPY datos ./datos
+COPY pruebas ./pruebas
+USER node
+CMD ["npm", "test"]
+
+FROM comun AS servicio
 RUN npm ci --omit=dev
 COPY src ./src
 USER node

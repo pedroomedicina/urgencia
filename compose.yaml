@@ -17,12 +17,27 @@ services:
       retries: 15
 
   servicio:
-    build: .
+    build:
+      context: .
+      target: servicio
     environment:
       DATABASE_URL: postgres://urgencia@base:5432/urgencia
       PUERTO: "3000"
     ports:
       - "127.0.0.1:${PUERTO_LOCAL:-3000}:3000"
+    depends_on:
+      base:
+        condition: service_healthy
+
+  # Todas las pruebas, también las que usan Postgres. Cada una crea y elimina su
+  # propia base, así que no tocan los datos del servicio.
+  pruebas:
+    profiles: [pruebas]
+    build:
+      context: .
+      target: pruebas
+    environment:
+      DATABASE_URL: postgres://urgencia@base:5432/urgencia
     depends_on:
       base:
         condition: service_healthy

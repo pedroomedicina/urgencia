@@ -10,7 +10,7 @@
   "scripts": {
     "start": "node src/principal.ts",
     "tipos": "tsc",
-    "test": "tsc && node --test \"pruebas/**/*.test.ts\""
+    "test": "tsc && node --test --test-timeout=60000 \"pruebas/**/*.test.ts\""
   },
   "dependencies": {
     "pg": "^8.23.1"

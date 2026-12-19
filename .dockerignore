@@ -1,5 +1,4 @@
 node_modules
 .git
-datos
-pruebas
 *.md
+datos/ENUNCIADO.md
