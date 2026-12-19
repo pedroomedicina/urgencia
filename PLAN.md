@@ -5,7 +5,7 @@
 Construir un servicio en TypeScript con Postgres que recibe eventos de urgencia, calcula la cola de espera, emite alertas y asigna box mediante un sistema de camas que falla.
 
 - **Plazo:** martes 22-12-2026, 23:59 (hora de Chile).
-- **Entregables:** código, simulador de camas, pruebas, `README.md`, `DECISIONES.md` e `HISTORIAL.md`, en un ZIP.
+- **Entrega:** URL de un repositorio de GitHub con código, simulador de camas, pruebas, `README.md`, `DECISIONES.md` e historial completo.
 - **Fuera de alcance:** interfaz gráfica, autenticación y sistema de camas real.
 
 ## 2. Sistemas
@@ -65,12 +65,13 @@ El texto completo está en `datos/ENUNCIADO.md` y prevalece sobre este resumen.
 
 **[A]** lo hace el agente. **[R]** lo hace la persona responsable. No se inicia una etapa sin cerrar la anterior.
 
-### Etapa 0. Base (20 min)
+### Etapa 0. Base (25 min)
 - [ ] 0.1 [R] Abrir Docker Desktop.
 - [ ] 0.2 [A] Crear el proyecto TypeScript con pruebas, Postgres en Docker y `.gitignore`.
 - [x] 0.3 [A] Guardar en `datos/` el enunciado y los cinco archivos del paquete.
+- [ ] 0.4 [R] Crear en GitHub un repositorio privado y vacío. [A] Conectarlo y subir `main`.
 
-**Cierre:** un comando levanta el servicio con Postgres y otro ejecuta una prueba que pasa.
+**Cierre:** un comando levanta el servicio con Postgres, otro ejecuta una prueba que pasa y `main` está en GitHub.
 
 ### Etapa 1. Reglas, sin base de datos (60 min)
 - [ ] 1.1 [A] Estados, duplicados y rechazos (D1).
@@ -108,16 +109,16 @@ El texto completo está en `datos/ENUNCIADO.md` y prevalece sobre este resumen.
 
 **Cierre:** todas las pruebas pasan con 20 semillas distintas.
 
-### Etapa 5. Entrega (45 min)
+### Etapa 5. Entrega (40 min)
 - [ ] 5.1 [A] Borrador del README: ejecución, estados, decisiones, supuestos, uso de IA y licencias.
 - [ ] 5.2 [R] Reescribir con sus palabras las decisiones y el uso de IA.
-- [ ] 5.3 [A] Exportar el historial de Git a `HISTORIAL.md`.
-- [ ] 5.4 [A] Armar el ZIP sin `.git`, `node_modules` ni `dist`, y con menos de 50 MB.
-- [ ] 5.5 [A] Descomprimirlo en una carpeta limpia, seguir el README y ejecutar las pruebas.
-- [ ] 5.6 [A] Buscar en el ZIP nombre, usuario, correo y rutas personales: cero resultados.
-- [ ] 5.7 [R] Enviar el formulario.
+- [ ] 5.3 [A] Buscar nombre, usuario, correo, rutas personales y claves en los archivos y en todo el historial: cero resultados.
+- [ ] 5.4 [A] Etiquetar la versión final como `entrega` y subirla.
+- [ ] 5.5 [R] Hacer público el repositorio.
+- [ ] 5.6 [A] Clonarlo sin credenciales en una carpeta limpia, seguir el README y ejecutar las pruebas.
+- [ ] 5.7 [R] Enviar el formulario con la URL del repositorio.
 
-**Cierre:** el portal muestra el comprobante.
+**Cierre:** el portal muestra el comprobante. Después no se sube nada más, salvo que se reemplace la entrega antes del plazo.
 
 ## 7. Calendario
 
@@ -132,8 +133,9 @@ Si hay atraso, se omite el paso 4.4. Ningún otro paso es opcional.
 
 ## 8. Normas de trabajo
 
-1. Al cerrar cada etapa: pruebas en verde, `DECISIONES.md` al día (qué hizo la IA, qué se corrigió y cómo se validó), etiqueta `etapa-N` y pausa hasta la aprobación de [R].
+1. Al cerrar cada etapa: pruebas en verde, `DECISIONES.md` al día (qué hizo la IA, qué se corrigió y cómo se validó), etiqueta `etapa-N` y pausa hasta la aprobación de [R]. Con ella, [A] sube `main` y la etiqueta a GitHub.
 2. Cada commit contiene un solo cambio con sus pruebas.
-3. Ante una contradicción o algo no decidido, [A] pregunta antes de seguir.
-4. Una prueba no se modifica para que pase sin acuerdo de [R].
-5. Ningún archivo ni commit contiene datos que identifiquen al autor (Términos de uso, sección 4).
+3. El historial publicado no se reescribe: un error se corrige en un commit nuevo.
+4. Ante una contradicción o algo no decidido, [A] pregunta antes de seguir.
+5. Una prueba no se modifica para que pase sin acuerdo de [R].
+6. Ningún archivo ni commit contiene datos que identifiquen al autor (Términos de uso, sección 4). El usuario de GitHub solo aparece en la URL que pide el formulario.
