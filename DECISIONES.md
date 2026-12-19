@@ -45,3 +45,5 @@ La persona responsable confirmó D1, D2 y D4 antes de empezar.
 - A las 12:00: 161 eventos, 5 duplicados, los 4 rechazos y la cola de 25 personas, iguales a lo esperado.
 - Día completo: coinciden las 11 alertas de saturación.
 - 200 mezclas al azar del archivo: mismos estados, rechazos, cola y alertas que en orden. Fue una comprobación puntual; la prueba permanente corresponde al paso 4.1.
+
+**Revisión de la persona responsable (paso 1.5):** repasó las funciones principales con la guía de la IA y explicó con sus palabras el orden de CA1, el escalamiento, el evento tardío y la repetición de la alerta de saturación.
