@@ -10,8 +10,23 @@ const MINUTOS_ENTRE_ALERTAS = 60;
 export type AlertaSaturacion = { hora: string; personas_en_c3: number };
 
 /**
- * Alertas de saturación (R7, D4). Cuenta la categoría ya escalada y evalúa a la
- * hora de cada evento, una vez aplicados todos los de ese minuto.
+ * Decide si corresponde una alerta a esa hora (R7, D4). Cuenta la categoría ya
+ * escalada. Solo avanza: antes de la última alerta, la diferencia es negativa y
+ * tampoco se emite.
+ */
+export function evaluarSaturacion(
+  personas: Iterable<Persona>,
+  hora: string,
+  ultimaAlerta: string | null,
+): AlertaSaturacion | null {
+  if (ultimaAlerta && minutosEntre(ultimaAlerta, hora) < MINUTOS_ENTRE_ALERTAS) return null;
+  const enC3 = calcularCola(personas, hora).filter((p) => p.categoria_efectiva === 3);
+  return enC3.length >= PERSONAS_EN_C3 ? { hora, personas_en_c3: enC3.length } : null;
+}
+
+/**
+ * Alertas de un conjunto completo de eventos. Evalúa a la hora de cada evento,
+ * una vez aplicados todos los de ese minuto.
  */
 export function alertasSaturacion(recibidos: readonly Evento[]): AlertaSaturacion[] {
   const { eventos } = ordenar(recibidos);
@@ -23,10 +38,8 @@ export function alertasSaturacion(recibidos: readonly Evento[]): AlertaSaturacio
 
     const hora = evento.fecha_hora;
     if (eventos[i + 1]?.fecha_hora === hora) continue;
-    const ultima = alertas.at(-1);
-    if (ultima && minutosEntre(ultima.hora, hora) < MINUTOS_ENTRE_ALERTAS) continue;
-    const enC3 = calcularCola(personas.values(), hora).filter((p) => p.categoria_efectiva === 3);
-    if (enC3.length >= PERSONAS_EN_C3) alertas.push({ hora, personas_en_c3: enC3.length });
+    const alerta = evaluarSaturacion(personas.values(), hora, alertas.at(-1)?.hora ?? null);
+    if (alerta) alertas.push(alerta);
   }
   return alertas;
 }

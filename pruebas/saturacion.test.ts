@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { procesar } from '../src/reglas/estados.ts';
 import type { Categoria, Evento } from '../src/reglas/eventos.ts';
-import { alertasSaturacion } from '../src/reglas/saturacion.ts';
+import { alertasSaturacion, evaluarSaturacion } from '../src/reglas/saturacion.ts';
 import { ejemplos, eventosDelDia } from './apoyo.ts';
 
 const DIA = '2026-12-16';
@@ -66,4 +67,14 @@ test('D4: se evalúa una vez aplicados todos los eventos del mismo minuto', () =
 
 test('D1 y D4: el orden de recepción no cambia las alertas', () => {
   assert.deepEqual(alertasSaturacion(eventosDelDia.toReversed()), alertasSaturacion(eventosDelDia));
+});
+
+test('D4: antes de la última alerta no se emite otra', () => {
+  const personas = [...procesar(ingresos(5, '08:00', 3)).personas.values()];
+  const evaluar = (hora: string, ultima: string | null) =>
+    evaluarSaturacion(personas, `${DIA}T${hora}`, ultima && `${DIA}T${ultima}`)?.hora;
+  assert.equal(evaluar('08:18', null), `${DIA}T08:18`);
+  assert.equal(evaluar('08:18', '11:08'), undefined);
+  assert.equal(evaluar('08:59', '08:00'), undefined);
+  assert.equal(evaluar('09:00', '08:00'), `${DIA}T09:00`);
 });
