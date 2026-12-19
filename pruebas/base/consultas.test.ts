@@ -19,6 +19,17 @@ async function consultar({ obtener }: Servicio) {
   };
 }
 
+/** Llegada y triage en C3 de una persona, en el mismo minuto. */
+async function ingresarEnC3({ enviar }: Servicio, id: string, hora: string): Promise<void> {
+  const comun = { paciente_id: id, fecha_hora: `${DIA}T${hora}` };
+  await enviar('/eventos', { ...comun, event_id: `${id}-L`, tipo: 'llegada' });
+  await enviar('/eventos', { ...comun, event_id: `${id}-T`, tipo: 'triage', categoria: 3 });
+}
+
+async function horasDeAlertas({ obtener }: Servicio): Promise<string[]> {
+  return (await obtener('/alertas')).cuerpo.alertas.map((a: any) => a.hora);
+}
+
 pruebaConBase('la API reproduce la cola, los rechazos y las 11 alertas esperadas', async (t) => {
   const servicio = await iniciarConBaseNueva(t);
   await servicio.enviar('/eventos/lote', archivoDelDia);
@@ -93,15 +104,30 @@ pruebaConBase('D2: sin hora se usa la actual, y una hora inválida responde 400'
 });
 
 pruebaConBase('D4: un evento anterior a la última alerta no emite otra', async (t) => {
-  const { enviar, obtener } = await iniciarConBaseNueva(t);
-  const ingresar = async (id: string, hora: string) => {
-    const comun = { paciente_id: id, fecha_hora: `${DIA}T${hora}` };
-    await enviar('/eventos', { ...comun, event_id: `${id}-L`, tipo: 'llegada' });
-    await enviar('/eventos', { ...comun, event_id: `${id}-T`, tipo: 'triage', categoria: 3 });
-  };
-  const horas = async () => (await obtener('/alertas')).cuerpo.alertas.map((a: any) => a.hora);
+  const servicio = await iniciarConBaseNueva(t);
+  const ingresar = (id: string, hora: string) => ingresarEnC3(servicio, id, hora);
+  const horas = () => horasDeAlertas(servicio);
   for (const id of ['A', 'B', 'C', 'D', 'E']) await ingresar(id, '11:08');
   assert.deepEqual(await horas(), [`${DIA}T11:08`]);
   for (const id of ['F', 'G', 'H', 'I', 'J']) await ingresar(id, '08:18');
   assert.deepEqual(await horas(), [`${DIA}T11:08`]);
+});
+
+pruebaConBase('D4: un evento tardío se evalúa con el estado que había a su hora', async (t) => {
+  const servicio = await iniciarConBaseNueva(t);
+  for (const id of ['A', 'B', 'C', 'D']) {
+    await ingresarEnC3(servicio, id, '08:00');
+    const inicio = { event_id: `${id}-I`, paciente_id: id, tipo: 'inicio_atencion' };
+    await servicio.enviar('/eventos', { ...inicio, fecha_hora: `${DIA}T09:00`, box: 'BOX-1' });
+  }
+  assert.deepEqual(await horasDeAlertas(servicio), []);
+  // A las 08:30 las otras cuatro personas todavía esperaban.
+  await ingresarEnC3(servicio, 'E', '08:30');
+  assert.deepEqual(await horasDeAlertas(servicio), [`${DIA}T08:30`]);
+});
+
+pruebaConBase('R7: 20 ingresos simultáneos emiten una sola alerta', async (t) => {
+  const servicio = await iniciarConBaseNueva(t);
+  await Promise.all(Array.from({ length: 20 }, (_, i) => ingresarEnC3(servicio, `P${i}`, '08:00')));
+  assert.deepEqual(await horasDeAlertas(servicio), [`${DIA}T08:00`]);
 });

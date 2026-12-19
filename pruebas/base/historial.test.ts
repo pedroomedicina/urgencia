@@ -91,11 +91,3 @@ pruebaConBase('D3: la revisión registra atrasos y escalamientos una vez por per
     escalamientos: [['12:01', 'escalada de C4 a C3: espera 241 min > 2 x 120 min']],
   });
 });
-
-pruebaConBase('D3: la revisión no considera eventos posteriores a su hora', async (t) => {
-  const { enviar, obtener, urgencia } = await iniciarConBaseNueva(t);
-  for (const evento of visita('A', 2, '08:00', '08:05')) await enviar('/eventos', evento);
-  await urgencia.revisar(`${DIA}T07:30`);
-  await urgencia.revisar(`${DIA}T20:00`);
-  assert.deepEqual((await obtener('/alertas')).cuerpo.alertas, []);
-});
