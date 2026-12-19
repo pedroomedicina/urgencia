@@ -76,7 +76,12 @@ test('D1: un evento rechazado pasa a válido si después llegan los que faltaban
 });
 
 test('D1: en el mismo minuto, los eventos de una persona siguen el orden del proceso', () => {
-  const mismoMinuto = [alta, inicio, triage, llegada].map((e) => ({ ...e, fecha_hora: `${DIA}T08:00` }));
+  // Códigos en orden inverso al proceso, para que no sean ellos los que ordenen.
+  const mismoMinuto = [alta, inicio, triage, llegada].map((evento, i) => ({
+    ...evento,
+    event_id: `E${i}`,
+    fecha_hora: `${DIA}T08:00`,
+  }));
   assert.equal(estado(mismoMinuto), 'egresada');
 });
 
