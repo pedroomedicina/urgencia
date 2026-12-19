@@ -66,8 +66,8 @@ El texto completo está en el portal del desafío y prevalece sobre este resumen
 **[A]** lo hace el agente. **[R]** lo hace la persona responsable. No se inicia una etapa sin cerrar la anterior.
 
 ### Etapa 0. Base (25 min)
-- [ ] 0.1 [R] Abrir Docker Desktop.
-- [ ] 0.2 [A] Crear el proyecto TypeScript con pruebas, Postgres en Docker y `.gitignore`.
+- [x] 0.1 [R] Abrir Docker Desktop.
+- [x] 0.2 [A] Crear el proyecto TypeScript con pruebas, Postgres en Docker y `.gitignore`.
 - [x] 0.3 [A] Guardar en `datos/` los cinco archivos del paquete y la copia local del enunciado.
 - [x] 0.4 [R] Crear en GitHub un repositorio privado y vacío. [A] Conectarlo y subir `main`.
 
