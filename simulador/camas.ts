@@ -107,7 +107,10 @@ export function crearCamas({ boxes, semilla, rapido = false }: Opciones) {
       /** `muda`: recibe la solicitud y nunca contesta. `cortada`: cierra la conexión. */
       caer: (modo: 'muda' | 'cortada' = 'muda') => void (caida = modo),
       volver: () => void (caida = null),
-      /** Deja el box disponible. La clave que lo recibió lo sigue recordando. */
+      /**
+       * Deja el box disponible. La clave que lo recibió lo sigue recordando, como pide
+       * el contrato: se debe usar solo después del egreso de quien lo ocupó.
+       */
       liberar: (box: string) => void libres.add(box),
       asignaciones: (): Asignacion[] => [...porClave.values()],
       solicitudes: () => solicitudes,

@@ -1,6 +1,5 @@
 import { abrirBase, prepararBase } from './base.ts';
 import { conectarCamas } from './camas.ts';
-import { horaDeChile } from './reloj.ts';
 import { repetir } from './revision.ts';
 import { crearRutas } from './rutas.ts';
 import { crearServidor } from './servidor.ts';
@@ -27,7 +26,7 @@ const servidor = crearServidor({
   rutas: crearRutas(urgencia),
 });
 
-const revision = repetir(() => urgencia.revisar(horaDeChile()), intervalo);
+const revision = repetir(() => urgencia.revisar(), intervalo);
 
 servidor.listen(puerto, () => console.log(`Servicio de urgencia en el puerto ${puerto}`));
 

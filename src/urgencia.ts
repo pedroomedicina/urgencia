@@ -127,9 +127,9 @@ export function crearUrgencia(base: pg.Pool, camas: Camas, ahora: () => string =
 
     /**
      * Registra los atrasos y escalamientos nuevos de quienes siguen en la cola, y
-     * después atiende a los pendientes de box (D3).
+     * después atiende a los pendientes de box (D3). La hora solo se indica en las pruebas.
      */
-    async revisar(hora: string): Promise<void> {
+    async revisar(hora: string = ahora()): Promise<void> {
       await enTransaccion(base, async (conexion) => {
         const { cola } = await leerPanorama(conexion, hora);
         await registrarAtrasos(conexion, cola, hora);
