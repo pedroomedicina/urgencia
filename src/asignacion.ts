@@ -3,6 +3,7 @@ import { enTransaccion } from './base.ts';
 import type { Camas, Reserva, RespuestaCamas } from './camas.ts';
 import { leerPanorama, type Panorama } from './lectura.ts';
 import { calcularBoxes, SIN_SOLICITAR, type MotivoPendiente, type SituacionBox } from './reglas/boxes.ts';
+import type { EnCola } from './reglas/cola.ts';
 
 export type Asignacion = { paciente_id: string } & SituacionBox;
 
@@ -144,6 +145,34 @@ export function crearAsignacion(base: pg.Pool, camas: Camas, ahora: () => string
     return { respuesta, asignacion };
   }
 
+  /** Una solicitud que nadie espera: quedó a medias al detenerse el servicio. */
+  const interrumpida = (p: EnCola) =>
+    p.situacion_box === 'solicitando' && !enCurso.has(p.paciente_id);
+
+  /** Asigna las reservas que camas ya tenía (D13) y pide box para los demás (D8). */
+  async function reintentar(reservas: Reserva[]): Promise<void> {
+    const sinReserva = await enTransaccion(base, async (conexion) => {
+      const hora = ahora();
+      const panorama = await leerPanorama(conexion, hora);
+      const porOrden = panorama.cola
+        .filter((p) => p.situacion_box === 'pendiente' || interrumpida(p))
+        .map((p) => p.paciente_id);
+      for (const id of porOrden) {
+        const reserva = reservas.find((r) => r.paciente_id === id);
+        if (reserva) await resolver(conexion, hora, id, { tipo: 'box', box: reserva.box });
+      }
+      for (const reserva of reservas) {
+        await avisarReservaSinUso(conexion, panorama, hora, reserva);
+      }
+      return porOrden.filter((id) => !reservas.some((r) => r.paciente_id === id));
+    });
+
+    for (const id of sinReserva) {
+      const { respuesta } = await solicitar(id);
+      if (respuesta.tipo === 'no_responde') return;
+    }
+  }
+
   return {
     /** Pide un box para la primera persona de la cola sin solicitud (D5). */
     async asignarSiguiente(): Promise<Asignacion | null> {
@@ -171,38 +200,17 @@ export function crearAsignacion(base: pg.Pool, camas: Camas, ahora: () => string
      * tardar minutos: cada paso usa la hora de ese momento, para ver los eventos nuevos.
      */
     async atenderPendientes(): Promise<void> {
+      const reservas = await camas.reservas();
+      if (reservas) await reintentar(reservas);
+
+      // Al final, para no alertar por quien ya tenía box o lo acaba de recibir.
       await enTransaccion(base, async (conexion) => {
         const hora = ahora();
-        // Una solicitud que nadie espera quedó a medias al detenerse el servicio.
-        for (const p of (await leerPanorama(conexion, hora)).cola) {
-          if (p.situacion_box !== 'solicitando' || enCurso.has(p.paciente_id)) continue;
+        for (const p of (await leerPanorama(conexion, hora)).cola.filter(interrumpida)) {
           const detalle = 'la solicitud se interrumpió';
           await dejarPendiente(conexion, hora, p.paciente_id, p, 'camas_no_responde', detalle);
         }
       });
-
-      const reservas = await camas.reservas();
-      if (!reservas) return;
-      const pendientes = await enTransaccion(base, async (conexion) => {
-        const hora = ahora();
-        const panorama = await leerPanorama(conexion, hora);
-        const porOrden = panorama.cola
-          .filter((p) => p.situacion_box === 'pendiente')
-          .map((p) => p.paciente_id);
-        for (const id of porOrden) {
-          const reserva = reservas.find((r) => r.paciente_id === id);
-          if (reserva) await resolver(conexion, hora, id, { tipo: 'box', box: reserva.box });
-        }
-        for (const reserva of reservas) {
-          await avisarReservaSinUso(conexion, panorama, hora, reserva);
-        }
-        return porOrden.filter((id) => !reservas.some((r) => r.paciente_id === id));
-      });
-
-      for (const id of pendientes) {
-        const { respuesta } = await solicitar(id);
-        if (respuesta.tipo === 'no_responde') return;
-      }
     },
   };
 }
