@@ -155,3 +155,39 @@ Antes de programar, la IA planteó cuatro puntos que el plan no definía, con me
 - Servicio real en Docker, con esperas reales: una solicitud agotó sus intentos en 9 segundos y después obtuvo box. Con camas detenido, el servicio siguió respondiendo y la persona quedó pendiente. Al reiniciar camas, ofreció un box ya asignado y el servicio lo rechazó.
 
 **Revisión de la persona responsable (paso 3.5):** recorrió el conector y la asignación con la guía de la IA y respondió cuatro preguntas con sus palabras: por qué una asignación tardía no entrega dos boxes, por qué se reintenta un 503 y no un 409, qué pasa si el box se ocupa durante la llamada y qué pasa si camas queda caído dos horas. En la segunda, la IA precisó que un 503 no asegura que camas no haya asignado; reintentar es seguro por la clave. Después aprobó la etapa.
+
+## Etapa 4. Casos difíciles
+
+La persona responsable pidió incluir las métricas (4.4), que eran omitibles, y ver su diseño antes de programarlas. También planteó tres puntos heredados de la etapa 3: la doble fuente de hora en `revisar`, el control `liberar` del simulador y el tiempo de las pruebas con 20 semillas. La IA propuso una respuesta para cada uno y la persona responsable las aprobó.
+
+**Decisiones**
+- **Una sola fuente de hora en la revisión.** La hora de `revisar` es opcional y en el servicio siempre es la del reloj. Se mantuvo el parámetro para no cambiar 19 llamadas en pruebas ya aprobadas.
+- **`liberar` conserva la clave.** El contrato dice que una clave ya vista devuelve el mismo box, así que el simulador no la olvida. Regla para las pruebas: liberar un box solo después del egreso de quien lo ocupó. Si no, puede salir una alerta de reserva que ya no es cierta.
+- **Tiempos excedidos calculados desde los eventos,** igual que la cola. Un evento tardío los corrige.
+- **Reintentos guardados** en la tabla `solicitudes_camas`, porque no se deducen de los eventos. Cada solicitud de box guarda su número de intentos en la misma transacción que el resultado. Las consultas a `/estado` no se cuentan: son hasta 120 por hora y taparían a las demás.
+- **Base solo para pruebas,** en memoria y sin asegurar la escritura a disco. Las pruebas ya no usan el Postgres del servicio.
+
+**Endpoint nuevo:** `GET /metricas?hora=` entrega, por categoría, personas atendidas y en espera, cuántas excedieron su tiempo y el mayor exceso. De camas entrega solicitudes, respuestas al primer intento, reintentos y solicitudes sin respuesta.
+
+**Pruebas con 20 semillas**
+- **4.1:** el archivo mezclado al azar da los mismos estados, rechazos, cola y boxes que en orden, en las reglas y por la API. No se comparan las alertas de saturación, que sí dependen del orden de recepción (etapa 2).
+- **4.2:** dos solicitudes simultáneas eligen a personas distintas y terminan con boxes distintos.
+- **4.3:** camas cae de 03:00 a 05:00. Siguen entrando eventos, escalamientos y alertas, y cada pendiente alerta una sola vez. Al volver, los boxes se entregan en el orden de la cola de ese momento, no en el de las solicitudes. La prueba revisa cada 5 minutos simulados, no cada 30 segundos.
+- La semilla fija la secuencia de respuestas de camas, y estas son inmediatas o claramente tardías. Así el resultado no depende de la velocidad del equipo.
+
+**Límites conocidos**
+- Una solicitud interrumpida por un reinicio no se cuenta en las métricas.
+- Las métricas de camas son totales hasta una hora. Para ver un período hay que restar dos consultas.
+
+**Qué hizo la IA:** escribió las pruebas, las métricas y los cambios, y ejecutó las validaciones y mediciones.
+
+**Qué se corrigió**
+- La prueba de la caída esperaba un orden equivocado: Luis también escalaba y quedaba delante de Ana. La regla estaba bien; se corrigió la prueba, que era nueva.
+- Las pruebas nuevas llegaron a usar 81 de las 100 conexiones de Postgres. Se limitó cuántas corren a la vez y ahora usan unas 36.
+- El límite de 60 segundos también se aplica a cada archivo de pruebas, no solo a cada prueba. Por eso las de 20 semillas están en archivos separados.
+
+**Cómo se validó**
+- `docker compose run --build --rm pruebas`: revisión de tipos y 159 pruebas correctas, en unos 10 segundos.
+- Seis errores introducidos a propósito en las métricas: las pruebas detectaron los seis. De siete en el resto del código, las pruebas con semillas detectaron cinco; los otros dos ya los cubren las pruebas de D8 y D9.
+- Las 31 personas atendidas fuera de plazo que cuentan las métricas en el día completo coinciden con las 31 alertas de la etapa 2.
+- Una base creada con la etapa 3 siguió funcionando con esta versión, sin recrearla.

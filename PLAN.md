@@ -101,10 +101,10 @@ El texto completo está en el portal del desafío y prevalece sobre este resumen
 **Cierre:** pasan CA5 y CA6. Si camas asigna después de los 3 segundos, la persona termina con un solo box.
 
 ### Etapa 4. Casos difíciles (45 min)
-- [ ] 4.1 [A] Eventos mezclados al azar: mismo estado final y misma cola que en orden.
-- [ ] 4.2 [A] Dos solicitudes simultáneas: personas distintas y boxes distintos.
-- [ ] 4.3 [A] Camas caído dos horas: cola y alertas activas, y pendientes resueltos al volver.
-- [ ] 4.4 [A] Métricas de reintentos y de tiempos excedidos.
+- [x] 4.1 [A] Eventos mezclados al azar: mismo estado final y misma cola que en orden.
+- [x] 4.2 [A] Dos solicitudes simultáneas: personas distintas y boxes distintos.
+- [x] 4.3 [A] Camas caído dos horas: cola y alertas activas, y pendientes resueltos al volver.
+- [x] 4.4 [A] Métricas de reintentos y de tiempos excedidos.
 - [ ] 4.5 [R] Proponer un caso no cubierto. [A] Probarlo.
 
 **Cierre:** todas las pruebas pasan con 20 semillas distintas.
