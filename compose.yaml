@@ -31,6 +31,19 @@ services:
       base:
         condition: service_healthy
 
+  # Sistema de camas ficticio. Guarda sus asignaciones en memoria: al reiniciarlo se pierden.
+  camas:
+    build:
+      context: .
+      target: camas
+    environment:
+      PUERTO: "4000"
+      # La misma semilla repite la misma secuencia de esperas y fallas.
+      SEMILLA: ${SEMILLA:-1}
+      BOXES: ${BOXES:-8}
+      # Con 1, las esperas se dividen por 10.
+      MODO_RAPIDO: ${MODO_RAPIDO:-0}
+
   # Todas las pruebas, también las que usan Postgres. Cada una crea y elimina su
   # propia base, así que no tocan los datos del servicio.
   pruebas:
