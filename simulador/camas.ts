@@ -20,7 +20,7 @@ export type Opciones = {
 };
 
 /** Números al azar entre 0 y 1 que se repiten con la misma semilla (mulberry32). */
-function crearAzar(semilla: number): () => number {
+export function crearAzar(semilla: number): () => number {
   let estado = semilla;
   return () => {
     estado = (estado + 0x6d2b79f5) | 0;
@@ -35,7 +35,7 @@ export function crearCamas({ boxes, semilla, rapido = false }: Opciones) {
   const libres = new Set(boxes);
   const porClave = new Map<string, Asignacion>();
   const guion: Partial<Comportamiento>[] = [];
-  let caido = false;
+  let caida: 'muda' | 'cortada' | null = null;
   let solicitudes = 0;
 
   function siguienteComportamiento(): Comportamiento {
@@ -84,8 +84,8 @@ export function crearCamas({ boxes, semilla, rapido = false }: Opciones) {
 
   const servidor: Server = createServer(async (req, res) => {
     solicitudes += 1;
-    // Caído: recibe la conexión y nunca contesta.
-    if (caido) return;
+    if (caida === 'cortada') req.socket.destroy();
+    if (caida) return;
     let texto = '';
     let respuesta;
     try {
@@ -104,8 +104,9 @@ export function crearCamas({ boxes, semilla, rapido = false }: Opciones) {
     control: {
       /** Fija el comportamiento de las próximas solicitudes, en orden. */
       programar: (...pasos: Partial<Comportamiento>[]) => void guion.push(...pasos),
-      caer: () => void (caido = true),
-      volver: () => void (caido = false),
+      /** `muda`: recibe la solicitud y nunca contesta. `cortada`: cierra la conexión. */
+      caer: (modo: 'muda' | 'cortada' = 'muda') => void (caida = modo),
+      volver: () => void (caida = null),
       /** Deja el box disponible. La clave que lo recibió lo sigue recordando. */
       liberar: (box: string) => void libres.add(box),
       asignaciones: (): Asignacion[] => [...porClave.values()],
