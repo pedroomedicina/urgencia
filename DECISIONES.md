@@ -105,3 +105,5 @@ El historial derivado se probó con el archivo en orden, 200 desórdenes leves y
 - Servicio real en Docker, con el archivo completo: 298 eventos aceptados, 9 duplicados y 4 rechazados. La cola de las 12:00 y las 11 alertas de saturación son las esperadas.
 - Reenviar el archivo, reiniciar el servicio y reiniciar la base no cambió ninguna respuesta de las consultas probadas.
 - Con la base detenida, las consultas responden 500; al volver la base, funcionan sin reiniciar el servicio.
+
+**Revisión de la persona responsable:** repasó el código con la guía de la IA y respondió un cuestionario de cinco preguntas sobre el diseño: estado calculado desde los eventos, escrituras simultáneas, rechazo con guardado, caída de la base a mitad de una escritura y revisión periódica con el servicio apagado. Después aprobó la etapa.
