@@ -191,7 +191,15 @@ Otros códigos: 404 si la ruta o la persona no existen, 413 si el cuerpo supera 
 
 ## Decisiones
 
-> Borrador: resume lo acordado en el plan. La persona responsable lo reescribe con sus palabras en el paso 5.2.
+**Guardar los eventos y no el estado actual.** Al guardar los eventos podemos reconstruir el estado correcto a partir de ellos. Esto es preferible a guardar solo el estado actual, porque así somos compatibles con la recepción de eventos fuera de orden. Por ejemplo, el alta de Ana llega antes que su inicio de atención: se rechaza, pero queda guardada. Cuando recibimos el evento que faltaba, su estado actual pasa a ser `egresada`. Si solo hubiéramos guardado el estado actual, sería `en_atencion`.
+
+**Llamar a camas fuera de la transacción.** La llamada a camas va fuera de la transacción porque es un servicio de terceros: dentro, bloquearíamos las demás escrituras por el tiempo que demore en contestar cada llamado, y fallarían conexiones a la base por llegar al máximo. Con la llamada fuera, una transacción inicial marca a la persona como `solicitando` y termina. Luego llamamos a camas sin bloquear. Al volver, otra transacción verifica a la persona y el box antes de guardar, por si ya le iniciaron la atención o el box se ocupó.
+
+**Una clave por persona al pedir box.** Utilizamos una clave distinta para cada paciente, y la misma en todos sus intentos. Así camas puede identificar si ya le asignó un box. Por ejemplo, si le asigna `BOX-3` a Luis pero falla antes de contestar, al reintentar responde otra vez `BOX-3`. Si cada intento usara una clave distinta, camas interpretaría cada llamado como una solicitud nueva y podría asignarle un segundo box.
+
+**Quien queda pendiente de box sigue en la cola.** Si Eva, al quedar pendiente, saliera de la cola, el sistema no tendría manera de asignarle un box cuando camas vuelva. Al volver, los boxes se reparten entre los pendientes por categoría efectiva y, a igual categoría, por mayor tiempo de espera, con desempate por hora de llegada.
+
+Las 13 decisiones del plan, en breve:
 
 **Eventos y tiempo**
 
@@ -270,11 +278,17 @@ Los demás están en `DECISIONES.md`, por etapa.
 
 ## Uso de IA
 
-> Borrador con los hechos registrados en `DECISIONES.md`. La persona responsable lo reescribe con sus palabras en el paso 5.2.
+**Qué hizo la IA.** Claude Code propuso diseños, escribió el código, el simulador y las pruebas, ejecutó las validaciones y redactó la documentación, salvo las cuatro decisiones explicadas arriba y esta sección, que escribí yo y la IA revisó. Además usé otros agentes, con criterio de análisis, para evaluar en cada etapa el plan, el progreso y los desvíos, e identificar puntos en los que mejorar cada entregable y su coherencia.
 
-- **Qué hizo la IA:** propuso diseños, escribió el código, el simulador y las pruebas, y ejecutó las validaciones. Los commits hechos con ella lo indican al final de su mensaje.
-- **Qué hizo la persona responsable:** aprobó los diseños y el cierre de cada etapa. Propuso la regla de saturación ante eventos tardíos, eligió calcular el historial desde los eventos, cuestionó un cambio de esquema que se simplificó y planteó los tres casos del paso 4.5. Uno mostró un defecto, ya corregido.
-- **Cómo se controló:** con los resultados esperados del desafío, errores introducidos a propósito y revisiones guiadas del código, en las que la persona responsable explicó las decisiones con sus palabras.
+**Qué hice yo.** Aprobé los diseños y el cierre de cada etapa. Destaco cuatro aportes:
+- Propuse la regla de saturación ante eventos tardíos.
+- Elegí calcular el historial desde los eventos, después de pedir evidencia.
+- Cuestioné un cambio de esquema, que se simplificó.
+- Planteé los tres casos difíciles del paso 4.5. Uno mostró un defecto, ya corregido.
+
+**Cómo comprobé el resultado.** Me basé en la evidencia de las pruebas y de ejecuciones con los datos de prueba, que simulan los escenarios.
+
+El detalle por etapa está en `DECISIONES.md`.
 
 ## Licencias
 
