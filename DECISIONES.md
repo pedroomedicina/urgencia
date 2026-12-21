@@ -233,3 +233,5 @@ La persona responsable informó que además usó otros agentes para evaluar el p
 **Cómo se validó la entrega**
 - `docker compose run --build --rm pruebas`: revisión de tipos y 182 pruebas correctas. La etapa 5 no cambió código.
 - Los comandos `curl` del README se ejecutaron en una copia limpia del servicio y respondieron lo descrito.
+
+**Prueba manual del README.** La persona responsable ejecutó los comandos en un clon con la base vacía, guiada por la IA. Las cifras coincidieron. Aparecieron seis puntos poco claros y aprobó aclararlos, sin cambiar código. El principal: el README proponía detener y volver a iniciar camas para ver la recuperación, pero al reiniciarse el simulador olvida sus asignaciones y la persona queda en `box_ocupado`. Ahora propone pausarlo y reanudarlo, que sí muestra cómo recibe su box.
