@@ -328,6 +328,8 @@ El detalle por etapa está en `DECISIONES.md`.
 | Imagen `node:22-alpine` | Ejecución | Node.js: MIT. Incluye Alpine Linux, con licencias propias |
 | Imagen `postgres:16` | Base de datos | PostgreSQL License. Incluye Debian, con licencias propias |
 
-Las dependencias indirectas tienen licencia MIT, ISC o Apache-2.0, según `package-lock.json`. Los archivos de `datos/` son material del desafío y sus datos son 100 % ficticios.
+Las dependencias indirectas tienen licencia MIT, ISC o Apache-2.0, según `package-lock.json`.
+
+Los archivos de `datos/` pertenecen a UC CHRISTUS y sus datos son 100 % ficticios. Se incluyen solo para resolver y evaluar el desafío; no se deben reproducir ni distribuir con otros fines sin su autorización.
 
 El código propio se publica para la evaluación del desafío, sin licencia abierta.
