@@ -1,3 +1,4 @@
+import { SIN_SOLICITAR, type SituacionBox } from './boxes.ts';
 import type { Persona } from './estados.ts';
 import { compararTexto, type Categoria } from './eventos.ts';
 import { minutosEntre, OBJETIVO } from './tiempo.ts';
@@ -15,7 +16,7 @@ export type EnCola = {
   objetivo_min: number;
   /** Minutos sobre el objetivo; 0 si sigue dentro del plazo. */
   exceso_min: number;
-};
+} & SituacionBox;
 
 /**
  * R4: quien en C3, C4 o C5 espera más del doble de su objetivo sube una categoría.
@@ -45,9 +46,13 @@ function compararEnCola(a: EnCola, b: EnCola): number {
 
 /**
  * Cola a la hora de corte (D2). `personas` debe venir de los eventos ocurridos
- * hasta esa hora.
+ * hasta esa hora. La situación de box se informa y no influye en el orden (D6).
  */
-export function calcularCola(personas: Iterable<Persona>, corte: string): EnCola[] {
+export function calcularCola(
+  personas: Iterable<Persona>,
+  corte: string,
+  situaciones?: ReadonlyMap<string, SituacionBox>,
+): EnCola[] {
   const cola: EnCola[] = [];
   for (const persona of personas) {
     if (persona.estado !== 'en_espera') continue;
@@ -65,6 +70,7 @@ export function calcularCola(personas: Iterable<Persona>, corte: string): EnCola
       motivo,
       objetivo_min: OBJETIVO[original],
       exceso_min: Math.max(0, espera - OBJETIVO[original]),
+      ...(situaciones?.get(persona.paciente_id) ?? SIN_SOLICITAR),
     });
   }
   return cola.sort(compararEnCola);
