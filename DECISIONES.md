@@ -237,3 +237,5 @@ La persona responsable informó que además usó otros agentes para evaluar el p
 **Prueba manual del README.** La persona responsable ejecutó los comandos en un clon con la base vacía, guiada por la IA. Las cifras coincidieron. Aparecieron seis puntos poco claros y aprobó aclararlos, sin cambiar código. El principal: el README proponía detener y volver a iniciar camas para ver la recuperación, pero al reiniciarse el simulador olvida sus asignaciones y la persona queda en `box_ocupado`. Ahora propone pausarlo y reanudarlo, que sí muestra cómo recibe su box.
 
 **Datos del desafío.** La sección 6 de los Términos de uso permite usarlos solo para resolver el desafío y no menciona repositorios públicos. La persona responsable decidió mantener `datos/`, porque las pruebas los necesitan, con un aviso de propiedad en el README.
+
+**Revisión de la persona responsable:** probó el README a mano, pidió las aclaraciones, decidió sobre los datos del desafío y aprobó etiquetar y subir la entrega.
