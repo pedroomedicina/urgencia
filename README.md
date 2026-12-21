@@ -12,10 +12,12 @@ Requiere Docker.
 docker compose up --build
 ```
 
-Responde en `http://localhost:3000/salud`. Con el servicio en marcha, en otra terminal, carga los 311 eventos del desafío. Resultado: 298 aceptados, 9 duplicados y 4 rechazados.
+Responde en `http://localhost:3000/salud`. En los registros aparecen mensajes como `Camas /estado: falló el intento 1 de 3`, incluso antes de cargar datos. Es lo esperado: el simulador tarda y falla a propósito.
+
+Con el servicio en marcha, en otra terminal, carga los 311 eventos del desafío. Resultado: 298 aceptados, 9 duplicados y 4 rechazados. La respuesta detalla cada línea; `head` deja solo el resumen.
 
 ```bash
-curl --data-binary @datos/eventos.jsonl http://localhost:3000/eventos/lote
+curl -s --data-binary @datos/eventos.jsonl http://localhost:3000/eventos/lote | head -c 76
 ```
 
 Los datos son del 16-12-2026 y el servicio usa la hora actual si no se indica otra. Por eso hay dos recorridos: uno mira ese día y el otro pide boxes ahora.
@@ -36,7 +38,7 @@ Boxes ocupados a esa hora: 7, con 14 advertencias de choques.
 curl "http://localhost:3000/boxes?hora=2026-12-16T12:00"
 ```
 
-Tiempos excedidos por categoría. En esta consulta `camas` aparece en 0, porque ese día no se pidió ningún box.
+Tiempos excedidos por categoría. En esta consulta `camas` aparece en 0, porque ese día no se pidió ningún box. Las métricas agrupan por la categoría original y la cola ordena por la efectiva: en C2 esperan 3 personas según las métricas y 7 según la cola, porque 4 subieron desde C3.
 
 ```bash
 curl "http://localhost:3000/metricas?hora=2026-12-16T12:00"
@@ -52,6 +54,12 @@ curl http://localhost:3000/alertas
 curl http://localhost:3000/personas/PAC-104
 ```
 
+Total de alertas por tipo:
+
+```bash
+curl -s http://localhost:3000/alertas | grep -o '"tipo":"[a-z_]*"' | sort | uniq -c
+```
+
 Al cargar los datos hay 42 alertas: 11 de saturación y 31 de tiempo excedido. Unos 30 segundos después, la revisión periódica agrega 46 de tiempo excedido y varios escalamientos con fecha de hoy, por quienes siguen en la cola con días de espera. Para ver solo lo del 16-12, empieza con la base vacía y sin revisión periódica:
 
 ```bash
@@ -63,7 +71,7 @@ INTERVALO_REVISION_MS=0 docker compose up --build
 Con la revisión periódica activa, como en el primer comando de esta sección, repite esto tres veces. Cada uno puede tardar hasta 9 segundos:
 
 ```bash
-curl -X POST http://localhost:3000/asignaciones
+curl -i -X POST http://localhost:3000/asignaciones
 ```
 
 Con la base vacía y los datos recién cargados, el resultado esperado es:
@@ -88,7 +96,27 @@ curl http://localhost:3000/metricas
 
 El simulador entrega cada uno de sus 8 boxes una sola vez (S1). Desde ahí, toda solicitud queda pendiente por `sin_boxes`.
 
-Para ver qué pasa si camas se cae: `docker compose stop camas`. Para que vuelva: `docker compose start camas`. Al reiniciarlo olvida lo que asignó, así que puede ofrecer boxes en uso.
+### Recorrido 3: camas caído
+
+Va después del recorrido 2. Pausa camas y pide un box. Tras 9 segundos responde 202: `PAC-223` queda pendiente por `camas_no_responde`.
+
+```bash
+docker compose pause camas
+```
+
+```bash
+curl -i -X POST http://localhost:3000/asignaciones
+```
+
+Mientras tanto, `GET /cola` sigue respondiendo. Reanuda camas:
+
+```bash
+docker compose unpause camas
+```
+
+En una de las revisiones siguientes, cada 30 segundos, `PAC-223` recibe su box, `BOX-4`, sin pedirlo de nuevo. Se ve en `GET /boxes`.
+
+Con `docker compose stop camas` y `docker compose start camas` el resultado es distinto: el simulador olvida lo que asignó y vuelve a ofrecer boxes desde `BOX-1`. El servicio detecta que están en uso y no los asigna, así que la persona queda pendiente por `box_ocupado` (D11).
 
 ### Opciones
 
