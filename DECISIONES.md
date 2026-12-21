@@ -202,3 +202,5 @@ El primer caso mostró un defecto: tras un reinicio, la revisión alertaba por l
 - Siete errores introducidos a propósito en los reintentos: las pruebas detectaron los siete.
 - Servicio real en Docker: se mató el proceso con tres solicitudes en curso y se pausó camas. Al volver, recuperó las tres reservas sin pedir otro box; una quedó pendiente porque su box estaba ocupado.
 - Una base creada con la etapa 3 siguió funcionando con esta versión, sin recrearla.
+
+**Revisión de la persona responsable:** propuso los tres casos de 4.5, revisó los resultados de su verificación y aprobó la corrección. Después aprobó la etapa.
