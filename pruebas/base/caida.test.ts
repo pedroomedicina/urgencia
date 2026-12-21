@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe } from 'node:test';
 import { iniciarCamas } from '../apoyo_camas.ts';
-import { EN_PARALELO, guionDeCamas, SEMILLAS } from '../apoyo_semillas.ts';
+import { guionDeCamas, SEMILLAS } from '../apoyo_semillas.ts';
 import { crearEntorno, pruebaConBase } from './apoyo.ts';
 import { cola, enviar, pedirBox, revisarHastaResolver } from './apoyo_turno.ts';
 
-describe('4.3: camas caído de 03:00 a 05:00', EN_PARALELO, () => {
+// Más pruebas a la vez que en los otros archivos: casi todo su tiempo es esperar a camas.
+describe('4.3: camas caído de 03:00 a 05:00', { concurrency: 10 }, () => {
   const noche = (hora: string) => `2026-12-17T${hora}`;
   for (const semilla of SEMILLAS) {
     pruebaConBase(`semilla ${semilla}: nadie se pierde, y al volver cada uno recibe un box`, async (t) => {

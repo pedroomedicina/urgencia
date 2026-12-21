@@ -45,17 +45,33 @@ services:
       # Con 1, las esperas se dividen por 10.
       MODO_RAPIDO: ${MODO_RAPIDO:-0}
 
-  # Todas las pruebas, también las que usan Postgres. Cada una crea y elimina su
-  # propia base, así que no tocan los datos del servicio.
+  # Postgres solo para las pruebas, separado del que usa el servicio. Guarda todo en
+  # memoria y no asegura la escritura a disco: es más rápido y aquí nada debe durar.
+  base_pruebas:
+    profiles: [pruebas]
+    image: postgres:16
+    command: postgres -c fsync=off -c synchronous_commit=off -c full_page_writes=off
+    environment:
+      POSTGRES_USER: urgencia
+      POSTGRES_DB: urgencia
+      POSTGRES_HOST_AUTH_METHOD: trust
+    tmpfs: /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U urgencia -d urgencia"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  # Todas las pruebas, también las que usan Postgres. Cada una crea y elimina su propia base.
   pruebas:
     profiles: [pruebas]
     build:
       context: .
       target: pruebas
     environment:
-      DATABASE_URL: postgres://urgencia@base:5432/urgencia
+      DATABASE_URL: postgres://urgencia@base_pruebas:5432/urgencia
     depends_on:
-      base:
+      base_pruebas:
         condition: service_healthy
 
 volumes:
