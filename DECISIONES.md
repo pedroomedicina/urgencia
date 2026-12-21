@@ -224,3 +224,12 @@ El primer caso mostró un defecto: tras un reinicio, la revisión alertaba por l
 **Paso 5.2, decisiones y uso de IA.** La persona responsable explicó con sus palabras cuatro decisiones: guardar los eventos, llamar a camas fuera de la transacción, usar una clave por persona y mantener en la cola a los pendientes. La IA hizo las preguntas, ajustó la redacción y precisó tres puntos: con el alta de Ana ya guardada, el estado final es `egresada`; `solicitando` es una situación de box y no un estado; y camas no sabe cuándo egresa alguien (S1). La tabla de D1 a D13 la redactó la IA.
 
 La persona responsable informó que además usó otros agentes para evaluar el plan, el progreso y los desvíos en cada etapa.
+
+**Paso 5.3, datos personales y claves.** La IA revisó todos los archivos actuales y todo el historial: contenidos, nombres de archivo, mensajes, autores y etiquetas. Buscó nombre, usuario, correo, equipo, rutas personales, URL del repositorio y formatos comunes de claves.
+- **Datos personales y claves:** cero resultados.
+- **Únicos correos:** `postulante@example.invalid`, que es ficticio, y el de la coautoría de la IA.
+- **Copia del enunciado:** nunca estuvo en el historial.
+
+**Cómo se validó la entrega**
+- `docker compose run --build --rm pruebas`: revisión de tipos y 182 pruebas correctas. La etapa 5 no cambió código.
+- Los comandos `curl` del README se ejecutaron en una copia limpia del servicio y respondieron lo descrito.
