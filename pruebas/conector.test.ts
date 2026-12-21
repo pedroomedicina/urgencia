@@ -24,6 +24,14 @@ test('R5: si camas asigna después de la espera máxima, el reintento recibe el 
   assert.equal(control.asignaciones().length, 1);
 });
 
+test('D7: la clave es la misma en solicitudes distintas, y no asigna otro box', async (t) => {
+  const { camas, control } = await iniciarCamas(t);
+  control.programar(TARDE, TARDE, TARDE, BIEN);
+  assert.deepEqual(await camas.asignar('A'), { tipo: 'no_responde' });
+  assert.deepEqual(await camas.asignar('A'), { tipo: 'box', box: 'BOX-1' });
+  assert.equal(control.asignaciones().length, 1);
+});
+
 test('R5: abandona tras 3 intentos de la espera máxima cada uno', async (t) => {
   const { camas, control } = await iniciarCamas(t);
   control.caer();

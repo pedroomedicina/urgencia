@@ -18,7 +18,7 @@ CREATE INDEX IF NOT EXISTS eventos_por_persona ON eventos (paciente_id);
 
 CREATE TABLE IF NOT EXISTS alertas (
   id            bigint PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
-  tipo          text NOT NULL CHECK (tipo IN ('saturacion', 'tiempo_excedido')),
+  tipo          text NOT NULL CHECK (tipo IN ('saturacion', 'tiempo_excedido', 'pendiente_de_box', 'reserva_sin_uso')),
   paciente_id   text,
   -- Hora a la que corresponde la alerta; puede ser anterior a su registro.
   hora          timestamp(0) NOT NULL,
@@ -28,17 +28,24 @@ CREATE TABLE IF NOT EXISTS alertas (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS un_tiempo_excedido_por_persona
   ON alertas (paciente_id) WHERE tipo = 'tiempo_excedido';
+CREATE UNIQUE INDEX IF NOT EXISTS una_reserva_sin_uso_por_persona
+  ON alertas (paciente_id) WHERE tipo = 'reserva_sin_uso';
 
 -- Solo lo que no se deduce de los eventos. Nunca se modifica ni se borra.
 CREATE TABLE IF NOT EXISTS cambios (
   id            bigint PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
-  tipo          text NOT NULL CHECK (tipo IN ('escalamiento')),
+  tipo          text NOT NULL CHECK (tipo IN ('escalamiento', 'box')),
   paciente_id   text NOT NULL,
   hora          timestamp(0) NOT NULL,
   anterior      text NOT NULL,
   nuevo         text NOT NULL,
   motivo        text NOT NULL,
-  registrado_en timestamptz NOT NULL DEFAULT now()
+  -- Box entregado por camas, solo cuando la persona queda con box asignado.
+  box           text,
+  registrado_en timestamptz NOT NULL DEFAULT now(),
+  CHECK (tipo <> 'box' OR nuevo IN ('sin_solicitar', 'solicitando', 'asignado', 'pendiente')),
+  CHECK ((nuevo = 'asignado') = (box IS NOT NULL))
 );
 CREATE UNIQUE INDEX IF NOT EXISTS un_escalamiento_por_persona
   ON cambios (paciente_id) WHERE tipo = 'escalamiento';
+CREATE INDEX IF NOT EXISTS cambios_por_persona ON cambios (paciente_id, id);

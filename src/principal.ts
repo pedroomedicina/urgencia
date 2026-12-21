@@ -1,4 +1,5 @@
 import { abrirBase, prepararBase } from './base.ts';
+import { conectarCamas } from './camas.ts';
 import { horaDeChile } from './reloj.ts';
 import { repetir } from './revision.ts';
 import { crearRutas } from './rutas.ts';
@@ -7,6 +8,8 @@ import { crearUrgencia } from './urgencia.ts';
 
 const urlBase = process.env['DATABASE_URL'];
 if (!urlBase) throw new Error('Falta la variable DATABASE_URL');
+const urlCamas = process.env['URL_CAMAS'];
+if (!urlCamas) throw new Error('Falta la variable URL_CAMAS');
 const puerto = Number(process.env['PUERTO'] ?? 3000);
 const intervalo = Number(process.env['INTERVALO_REVISION_MS'] ?? 30_000);
 if (!Number.isInteger(intervalo) || intervalo < 0) {
@@ -15,7 +18,7 @@ if (!Number.isInteger(intervalo) || intervalo < 0) {
 
 const base = abrirBase(urlBase);
 await prepararBase(base);
-const urgencia = crearUrgencia(base);
+const urgencia = crearUrgencia(base, conectarCamas(urlCamas));
 
 const servidor = crearServidor({
   comprobarBase: async () => {

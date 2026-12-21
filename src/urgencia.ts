@@ -1,9 +1,14 @@
 import type pg from 'pg';
+import { crearAsignacion, retirarBoxesOcupados } from './asignacion.ts';
 import { enTransaccion } from './base.ts';
+import type { Camas } from './camas.ts';
+import { HORA, leerEventos, leerPanorama } from './lectura.ts';
+import { calcularBoxes, type Advertencia, type Ocupacion } from './reglas/boxes.ts';
 import { calcularCola, type EnCola } from './reglas/cola.ts';
 import { procesar, type Persona, type Rechazo } from './reglas/estados.ts';
 import { compararTexto, type Evento } from './reglas/eventos.ts';
 import { evaluarSaturacion } from './reglas/saturacion.ts';
+import { horaDeChile } from './reloj.ts';
 
 export type Recepcion = {
   event_id: string;
@@ -13,7 +18,7 @@ export type Recepcion = {
 
 export type Alerta = {
   id: number;
-  tipo: 'saturacion' | 'tiempo_excedido';
+  tipo: 'saturacion' | 'tiempo_excedido' | 'pendiente_de_box' | 'reserva_sin_uso';
   paciente_id: string | null;
   hora: string;
   detalle: string;
@@ -22,38 +27,15 @@ export type Alerta = {
 
 export type Cambio = {
   hora: string;
-  tipo: 'estado' | 'escalamiento';
+  tipo: 'estado' | 'escalamiento' | 'box';
   anterior: string | null;
   nuevo: string;
   motivo: string;
-  /** Evento que produjo el cambio; `null` si lo produjo el paso del tiempo. */
+  /** Evento que produjo el cambio; `null` si fue el paso del tiempo o la solicitud de un box. */
   event_id: string | null;
 };
 
 export type Urgencia = ReturnType<typeof crearUrgencia>;
-
-const HORA = `'YYYY-MM-DD"T"HH24:MI'`;
-
-type Filtro = { persona?: string; hasta?: string };
-
-async function leerEventos(
-  base: pg.Pool | pg.PoolClient,
-  { persona, hasta }: Filtro = {},
-): Promise<Evento[]> {
-  // Se omiten categoria y box cuando no corresponden, igual que en los eventos recibidos.
-  const { rows } = await base.query<{ evento: Evento }>(
-    `SELECT jsonb_strip_nulls(jsonb_build_object(
-              'event_id', event_id, 'paciente_id', paciente_id, 'tipo', tipo,
-              'fecha_hora', to_char(fecha_hora, ${HORA}),
-              'categoria', categoria, 'box', box)) AS evento
-       FROM eventos
-      WHERE ($1::text IS NULL OR paciente_id = $1)
-        AND ($2::timestamp IS NULL OR fecha_hora <= $2)
-      ORDER BY recepcion`,
-    [persona ?? null, hasta ?? null],
-  );
-  return rows.map((fila) => fila.evento);
-}
 
 /** Emite la alerta de saturación si corresponde a la hora del evento recibido (D4). */
 async function revisarSaturacion(conexion: pg.PoolClient, hora: string): Promise<void> {
@@ -105,8 +87,11 @@ async function registrarAtrasoAlIniciar(conexion: pg.PoolClient, persona: Person
   await registrarAtrasos(conexion, cola, inicio);
 }
 
-export function crearUrgencia(base: pg.Pool) {
+export function crearUrgencia(base: pg.Pool, camas: Camas, ahora: () => string = horaDeChile) {
+  const { asignarSiguiente, atenderPendientes } = crearAsignacion(base, camas, ahora);
   return {
+    asignarSiguiente,
+
     /** Guarda un evento. Uno repetido no tiene efecto; uno fuera de orden queda guardado (D1). */
     recibir(evento: Evento): Promise<Recepcion> {
       const { event_id, paciente_id } = evento;
@@ -131,6 +116,7 @@ export function crearUrgencia(base: pg.Pool) {
         const { personas, rechazos } = procesar(eventos);
         const persona = personas.get(paciente_id);
         if (persona) await registrarAtrasoAlIniciar(conexion, persona);
+        await retirarBoxesOcupados(conexion, ahora());
 
         const rechazo = rechazos.find((r) => r.event_id === event_id);
         return rechazo
@@ -139,18 +125,30 @@ export function crearUrgencia(base: pg.Pool) {
       });
     },
 
-    /** Registra los atrasos y escalamientos nuevos de quienes siguen en la cola (D3). */
-    revisar(hora: string): Promise<void> {
-      return enTransaccion(base, async (conexion) => {
-        const { personas } = procesar(await leerEventos(conexion, { hasta: hora }));
-        await registrarAtrasos(conexion, calcularCola(personas.values(), hora), hora);
+    /**
+     * Registra los atrasos y escalamientos nuevos de quienes siguen en la cola, y
+     * después atiende a los pendientes de box (D3).
+     */
+    async revisar(hora: string): Promise<void> {
+      await enTransaccion(base, async (conexion) => {
+        const { cola } = await leerPanorama(conexion, hora);
+        await registrarAtrasos(conexion, cola, hora);
+        await retirarBoxesOcupados(conexion, hora);
       });
+      await atenderPendientes();
     },
 
     /** Cola a una hora (D2), con lo ocurrido hasta entonces. */
     async cola(hora: string): Promise<EnCola[]> {
-      const { personas } = procesar(await leerEventos(base, { hasta: hora }));
-      return calcularCola(personas.values(), hora);
+      return (await leerPanorama(base, hora)).cola;
+    },
+
+    /** Boxes ocupados a una hora (D10) y choques que muestran los eventos hasta entonces (D12). */
+    async boxes(hora: string): Promise<{ ocupados: Ocupacion[]; advertencias: Advertencia[] }> {
+      const { personas, situaciones } = await leerPanorama(base, hora);
+      const { ocupados, advertencias } = calcularBoxes(personas, situaciones);
+      const porBox = [...ocupados.values()].sort((a, b) => compararTexto(a.box, b.box));
+      return { ocupados: porBox, advertencias };
     },
 
     async alertas(): Promise<Alerta[]> {
@@ -186,7 +184,7 @@ export function crearUrgencia(base: pg.Pool) {
           event_id,
         }),
       );
-      // El orden es estable: en un mismo minuto, el escalamiento queda antes del inicio de atención.
+      // El orden es estable: en un mismo minuto, los cambios guardados quedan antes del inicio de atención.
       const historial = [...guardados, ...deEventos].sort((a, b) => compararTexto(a.hora, b.hora));
       return { persona, historial };
     },

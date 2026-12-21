@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { test, type TestContext } from 'node:test';
 import pg from 'pg';
 import { abrirBase, prepararBase } from '../../src/base.ts';
+import type { Camas } from '../../src/camas.ts';
 import { horaDeChile } from '../../src/reloj.ts';
 import { crearRutas } from '../../src/rutas.ts';
 import { crearServidor } from '../../src/servidor.ts';
@@ -26,11 +27,17 @@ async function administrar(orden: string): Promise<void> {
   }
 }
 
+/** Para las pruebas que no usan camas: responde, pero no tiene boxes. */
+const CAMAS_SIN_BOXES: Camas = {
+  asignar: async () => ({ tipo: 'sin_boxes' }),
+  reservas: async () => [],
+};
+
 /** Inicia el servicio completo sobre esa base, como lo hace `principal.ts`. */
-async function iniciar(url: string, ahora: () => string) {
+async function iniciar(url: string, ahora: () => string, camas: Camas) {
   const base = abrirBase(url);
   await prepararBase(base);
-  const urgencia = crearUrgencia(base);
+  const urgencia = crearUrgencia(base, camas, ahora);
   const servidor = crearServidor({ comprobarBase: async () => {}, rutas: crearRutas(urgencia, ahora) });
   servidor.listen(0, '127.0.0.1');
   await once(servidor, 'listening');
@@ -77,8 +84,8 @@ export async function crearEntorno(t: TestContext) {
     await administrar(`DROP DATABASE ${nombre}`);
   });
   return {
-    iniciar: async (ahora: () => string = horaDeChile) => {
-      const servicio = await iniciar(url.href, ahora);
+    iniciar: async (ahora: () => string = horaDeChile, camas: Camas = CAMAS_SIN_BOXES) => {
+      const servicio = await iniciar(url.href, ahora, camas);
       activos.add(servicio);
       return servicio;
     },

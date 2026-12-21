@@ -46,6 +46,12 @@ async function recibirLote(urgencia: Urgencia, cuerpo: string) {
 }
 
 export function crearRutas(urgencia: Urgencia, ahora: () => string = horaDeChile): Ruta[] {
+  /** Hora de la consulta; si no se indica, la actual (D2). */
+  const horaDe = (consulta: URLSearchParams): string => {
+    const hora = consulta.get('hora') ?? ahora();
+    if (!esHora(hora)) throw new FormatoInvalido('hora: se espera AAAA-MM-DDTHH:MM');
+    return hora;
+  };
   return [
     {
       metodo: 'POST',
@@ -64,10 +70,28 @@ export function crearRutas(urgencia: Urgencia, ahora: () => string = horaDeChile
       metodo: 'GET',
       ruta: /^\/cola$/,
       atender: async ({ consulta }) => {
-        const hora = consulta.get('hora') ?? ahora();
-        if (!esHora(hora)) throw new FormatoInvalido('hora: se espera AAAA-MM-DDTHH:MM');
+        const hora = horaDe(consulta);
         const personas = await urgencia.cola(hora);
         return { estado: 200, cuerpo: { hora, total: personas.length, personas } };
+      },
+    },
+    {
+      metodo: 'GET',
+      ruta: /^\/boxes$/,
+      atender: async ({ consulta }) => {
+        const hora = horaDe(consulta);
+        return { estado: 200, cuerpo: { hora, ...(await urgencia.boxes(hora)) } };
+      },
+    },
+    {
+      metodo: 'POST',
+      ruta: /^\/asignaciones$/,
+      atender: async () => {
+        const asignacion = await urgencia.asignarSiguiente();
+        if (!asignacion) return { estado: 404, cuerpo: { error: 'nadie_por_asignar' } };
+        // 202: la solicitud quedó registrada y el box llegará después.
+        const estado = { asignado: 201, pendiente: 202, solicitando: 202, sin_solicitar: 200 };
+        return { estado: estado[asignacion.situacion_box], cuerpo: asignacion };
       },
     },
     {

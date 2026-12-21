@@ -22,8 +22,9 @@ services:
       target: servicio
     environment:
       DATABASE_URL: postgres://urgencia@base:5432/urgencia
+      URL_CAMAS: http://camas:4000
       PUERTO: "3000"
-      # Cada cuánto se registran atrasos y escalamientos. Con 0 se desactiva.
+      # Cada cuánto se registran atrasos y se reintentan los pendientes de box. Con 0 se desactiva.
       INTERVALO_REVISION_MS: ${INTERVALO_REVISION_MS:-30000}
     ports:
       - "127.0.0.1:${PUERTO_LOCAL:-3000}:3000"
