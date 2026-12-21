@@ -96,7 +96,7 @@ El texto completo está en el portal del desafío y prevalece sobre este resumen
 - [x] 3.2 [A] «Asignar al siguiente» y conector (D5 a D7).
 - [x] 3.3 [A] Pendientes y reintentos (D8, D9).
 - [x] 3.4 [A] Ocupación, choques y conciliación (D10 a D13).
-- [ ] 3.5 [R] Revisar el conector línea por línea.
+- [x] 3.5 [R] Revisar el conector línea por línea.
 
 **Cierre:** pasan CA5 y CA6. Si camas asigna después de los 3 segundos, la persona termina con un solo box.
 
