@@ -110,7 +110,7 @@ El texto completo está en el portal del desafío y prevalece sobre este resumen
 **Cierre:** todas las pruebas pasan con 20 semillas distintas.
 
 ### Etapa 5. Entrega (40 min)
-- [ ] 5.1 [A] Borrador del README: ejecución, estados, decisiones, supuestos, uso de IA y licencias.
+- [x] 5.1 [A] Borrador del README: ejecución, estados, decisiones, supuestos, uso de IA y licencias.
 - [ ] 5.2 [R] Reescribir con sus palabras las decisiones y el uso de IA.
 - [ ] 5.3 [A] Buscar nombre, usuario, correo, rutas personales y claves en los archivos y en todo el historial: cero resultados.
 - [ ] 5.4 [A] Etiquetar la versión final como `entrega` y subirla.

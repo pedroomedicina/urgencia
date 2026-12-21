@@ -204,3 +204,19 @@ El primer caso mostró un defecto: tras un reinicio, la revisión alertaba por l
 - Una base creada con la etapa 3 siguió funcionando con esta versión, sin recrearla.
 
 **Revisión de la persona responsable:** propuso los tres casos de 4.5, revisó los resultados de su verificación y aprobó la corrección. Después aprobó la etapa.
+
+## Etapa 5. Entrega
+
+**Paso 5.1, borrador del README.** La IA lo redactó y contrastó con el código y el servicio real. Después, la persona responsable entregó una lista de observaciones y la IA comprobó cada una antes de aplicarla.
+
+**Decisiones**
+- **El README se entiende solo.** Incluye decisiones, supuestos, límites y uso de IA. Este archivo queda como respaldo.
+- **Dos recorridos separados.** Uno consulta el 16-12-2026 con `?hora=` y el otro pide boxes a la hora actual. Mezclados, `GET /metricas?hora=2026-12-16T12:00` mostraba camas en 0 después de pedir un box.
+- **Sin licencia abierta para el código propio,** porque se publica para la evaluación.
+
+**Límites conocidos** (no estaban descritos)
+- **Alerta de tiempo excedido y evento tardío.** Igual que un escalamiento, una alerta ya guardada se conserva aunque un evento tardío la contradiga. `GET /metricas` sí muestra el valor corregido. Se comprobó con una persona cuyo inicio de atención se recibió primero a las 11:00 y después, corregido, a las 08:20.
+- **Boxes al final del archivo.** Hay 18 personas `en_atencion` y un solo box ocupado, `BOX-2`. En los demás hubo un inicio de atención posterior de alguien que ya egresó (D12).
+
+**Qué se corrigió**
+- Las observaciones decían que la primera solicitud asigna `BOX-1` a `PAC-290`. Ocurrió en tres de seis ejecuciones. En las otras tres, a velocidad normal y pidiendo el box apenas se cargaron los datos, camas agotó los tres intentos. El README describe ambos resultados.
