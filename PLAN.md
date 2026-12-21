@@ -18,7 +18,7 @@ Construir un servicio en TypeScript con Postgres que recibe eventos de urgencia,
 | Jefe de turno | Consulta la cola y pide asignar al siguiente | Los endpoints que usa |
 
 **Estados de una persona:** `esperando_triage` → `en_espera` → `en_atencion` → `egresada`.
-**Situación de box mientras está `en_espera`:** `sin_solicitar`, `asignado` o `pendiente`.
+**Situación de box mientras está `en_espera`:** `sin_solicitar`, `solicitando`, `asignado` o `pendiente`.
 
 ## 3. Reglas del enunciado
 
@@ -47,12 +47,12 @@ El texto completo está en el portal del desafío y prevalece sobre este resumen
 - **D6. Permanencia:** con box asignado o pendiente, la persona sigue en la cola hasta su `inicio_atencion`.
 - **D7. Clave:** una por persona, igual en todos los intentos. Se asume una sola visita por persona.
 - **D8. Reintento de pendientes:** por orden de la cola. Las revisiones no se superponen y el reintento se detiene ante el primer `camas_no_responde`.
-- **D9. Motivos de pendiente:** `camas_no_responde`, `sin_boxes` o `box_ocupado`. Se alerta al quedar pendiente y si cambia el motivo.
+- **D9. Motivos de pendiente:** `camas_no_responde`, `sin_boxes` o `box_ocupado`. Se alerta al quedar pendiente y si cambia el motivo. Una falla de camas no reemplaza un motivo que ya había confirmado.
 
 **Ocupación de box**
 - **D10. Box ocupado:** lo está si lo asignó el servicio o lo informó un `inicio_atencion`, y se libera con el alta o la hospitalización.
 - **D11. Entrega de un box ocupado:** no se asigna y la persona queda pendiente por `box_ocupado`.
-- **D12. Evento con box distinto u ocupado:** vale el evento más reciente y se registra una advertencia. Si la persona tenía otro box asignado, ese se libera.
+- **D12. Evento con box distinto u ocupado:** vale el evento más reciente y se muestra una advertencia en `GET /boxes`. Si la persona tenía otro box asignado, ese se libera.
 - **D13. Conciliación:** cuando camas vuelve a responder, se lee `GET /estado`. Un box reservado para un pendiente se le asigna según D11; uno reservado para quien ya fue atendido en otro genera una alerta.
 
 ## 5. Supuestos sobre camas
@@ -92,10 +92,10 @@ El texto completo está en el portal del desafío y prevalece sobre este resumen
 **Cierre:** la API reproduce los resultados de la etapa 1. Reenviar el archivo completo y reiniciar el servicio no cambia el resultado.
 
 ### Etapa 3. Camas (75 min)
-- [ ] 3.1 [A] Simulador con semilla, modo rápido y casos S1 a S3.
-- [ ] 3.2 [A] «Asignar al siguiente» y conector (D5 a D7).
-- [ ] 3.3 [A] Pendientes y reintentos (D8, D9).
-- [ ] 3.4 [A] Ocupación, choques y conciliación (D10 a D13).
+- [x] 3.1 [A] Simulador con semilla, modo rápido y casos S1 a S3.
+- [x] 3.2 [A] «Asignar al siguiente» y conector (D5 a D7).
+- [x] 3.3 [A] Pendientes y reintentos (D8, D9).
+- [x] 3.4 [A] Ocupación, choques y conciliación (D10 a D13).
 - [ ] 3.5 [R] Revisar el conector línea por línea.
 
 **Cierre:** pasan CA5 y CA6. Si camas asigna después de los 3 segundos, la persona termina con un solo box.

@@ -107,3 +107,49 @@ El historial derivado se probó con el archivo en orden, 200 desórdenes leves y
 - Con la base detenida, las consultas responden 500; al volver la base, funcionan sin reiniciar el servicio.
 
 **Revisión de la persona responsable:** repasó el código con la guía de la IA y respondió un cuestionario de cinco preguntas sobre el diseño: estado calculado desde los eventos, escrituras simultáneas, rechazo con guardado, caída de la base a mitad de una escritura y revisión periódica con el servicio apagado. Después aprobó la etapa.
+
+## Etapa 3. Camas
+
+Antes de programar, la IA planteó cuatro puntos que el plan no definía, con mediciones de tres de ellos en un prototipo desechable. La persona responsable pidió ejemplos de qué resolvía cada uno y aprobó tres. En el cuarto, el cambio de esquema, cuestionó la propuesta y el diseño se simplificó.
+
+**Decisiones**
+- **La llamada a camas va fuera de la transacción.** Con camas caído, una llamada dura 9 segundos. Dentro de la transacción, 11 de 20 eventos enviados en ese lapso terminaron en error; fuera, ninguno, y el más lento tardó 0,07 s. Una transacción corta marca a la persona como `solicitando`, se llama a camas y otra guarda el resultado.
+- **Al volver de camas se revisa todo de nuevo.** Durante la llamada la persona pudo iniciar atención, o el box pudo ocuparse.
+- **Situación `solicitando`.** Evita que dos solicitudes simultáneas elijan a la misma persona. Si el servicio se detiene a mitad de una llamada, la revisión periódica la retoma con la misma clave.
+- **Una falla no reemplaza un motivo confirmado** (ajusta D9). En una simulación, una persona pendiente por `sin_boxes` producía unas 41 alertas por hora, porque camas falla a menudo. Con esta regla produce cerca de 1.
+- **Las advertencias de D12 se calculan** y se ven en `GET /boxes`. Una advertencia desaparece si llega el alta que faltaba. En `/alertas` queda lo que exige actuar.
+- **Esquema sin migraciones.** La IA propuso ejecutar `ALTER` en cada inicio. La persona responsable preguntó si no convenía una migración, ya que el servicio no está en producción y solo tendría datos de prueba. Se comprobó que su base no tenía ni tablas, así que se modificó `esquema.sql` directamente. Una base creada con la etapa 2 se debe recrear con `docker compose down -v`.
+
+**Endpoints nuevos**
+
+| Endpoint | Qué hace |
+|---|---|
+| `POST /asignaciones` | Pide box para la siguiente persona. Responde 201 si queda asignado, 202 si queda pendiente y 404 si no hay a quién asignar |
+| `GET /boxes?hora=` | Boxes ocupados y advertencias de choques |
+
+`GET /cola` agrega la situación de box de cada persona, y `GET /personas/{id}` la incluye en el historial.
+
+**Decisiones de detalle** (las propuso la IA)
+- **`GET /estado` usa el mismo límite y los mismos reintentos** que la asignación. El contrato no dice si también tarda y falla; el simulador supone que sí.
+- **Conciliar en cada revisión.** Se leen las reservas de camas antes de reintentar. Así no hace falta detectar cuándo volvió, y una asignación que nadie alcanzó a oír se recupera sin pedir otra.
+- **Una respuesta inesperada cuenta como falla:** contenido ilegible, un box vacío o un box para otra persona.
+- **Los 3 intentos son seguidos,** sin pausa entre ellos. Los pendientes se vuelven a intentar en la revisión siguiente.
+- **Choque en un box:** si dos personas coinciden, el box queda libre cuando egresa la que entró último, aunque falte el egreso de la otra.
+
+**Límites conocidos**
+- **Pendiente sin plazo:** la clave es una por persona, así que camas siempre le devuelve el mismo box. Si está ocupado y nadie registra el alta, la persona sigue pendiente hasta que se libere o la atiendan en otro.
+- **Orden al liberarse un box:** D5 elige entre las personas sin solicitud. Si se libera un box justo antes de una solicitud nueva, puede recibirlo alguien que está detrás de un pendiente.
+- **Camas no sabe qué boxes se liberan** (S1). El simulador entrega cada box una vez y después responde que no quedan. Al reiniciarlo olvida sus asignaciones y puede ofrecer un box en uso; el servicio lo detecta y no lo asigna (D11).
+- **Una sola instancia del servicio.** Las solicitudes en curso se anotan en memoria. Con dos instancias, una podría dejar pendiente una solicitud que la otra aún espera; la clave evita un segundo box.
+
+**Qué hizo la IA:** escribió el prototipo, el simulador, el conector, el código y las pruebas, y ejecutó las validaciones.
+
+**Qué se corrigió**
+- Los reintentos usaban la hora en que empezó la revisión. Como pueden tardar minutos, no veían los eventos posteriores y podían asignar un box recién ocupado. Lo detectó la IA al releer su código; ahora cada paso usa la hora de ese momento.
+- La IA introdujo 22 errores a propósito y las pruebas detectaron 19. Agregó tres pruebas para los otros: la clave repetida entre solicitudes distintas, un inicio de atención con hora futura y dos reintentos simultáneos.
+
+**Cómo se validó**
+- `docker compose run --build --rm pruebas`: revisión de tipos y 93 pruebas correctas, con CA5 y CA6.
+- Asignación tardía: camas asigna después del límite en los tres intentos, la persona queda pendiente y termina con ese mismo box.
+- La ocupación calculada muestra los 33 choques de box que traen los datos, 14 de ellos hasta las 12:00.
+- Servicio real en Docker, con esperas reales: una solicitud agotó sus intentos en 9 segundos y después obtuvo box. Con camas detenido, el servicio siguió respondiendo y la persona quedó pendiente. Al reiniciar camas, ofreció un box ya asignado y el servicio lo rechazó.
