@@ -278,7 +278,7 @@ Los demás están en `DECISIONES.md`, por etapa.
 
 ## Uso de IA
 
-**Qué hizo la IA.** Claude Code propuso diseños, escribió el código, el simulador y las pruebas, ejecutó las validaciones y redactó la documentación, salvo las cuatro decisiones explicadas arriba y esta sección, que escribí yo y la IA revisó. Además usé otros agentes, con criterio de análisis, para evaluar en cada etapa el plan, el progreso y los desvíos, e identificar puntos en los que mejorar cada entregable y su coherencia.
+**Qué hizo la IA.** Claude Code propuso diseños, escribió el código, el simulador y las pruebas, ejecutó las validaciones y redactó la documentación. Las cuatro decisiones explicadas arriba y esta sección parten de mis respuestas; la IA ajustó su redacción. Además usé otros agentes, con criterio de análisis, para evaluar en cada etapa el plan, el progreso y los desvíos, e identificar puntos en los que mejorar cada entregable y su coherencia.
 
 **Qué hice yo.** Aprobé los diseños y el cierre de cada etapa. Destaco cuatro aportes:
 - Propuse la regla de saturación ante eventos tardíos.

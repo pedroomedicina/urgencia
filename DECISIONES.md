@@ -221,7 +221,7 @@ El primer caso mostró un defecto: tras un reinicio, la revisión alertaba por l
 **Qué se corrigió**
 - Las observaciones decían que la primera solicitud asigna `BOX-1` a `PAC-290`. Ocurrió en tres de seis ejecuciones. En las otras tres, a velocidad normal y pidiendo el box apenas se cargaron los datos, camas agotó los tres intentos. El README describe ambos resultados.
 
-**Paso 5.2, decisiones y uso de IA.** La persona responsable explicó con sus palabras cuatro decisiones: guardar los eventos, llamar a camas fuera de la transacción, usar una clave por persona y mantener en la cola a los pendientes. La IA hizo las preguntas, ajustó la redacción y precisó tres puntos: con el alta de Ana ya guardada, el estado final es `egresada`; `solicitando` es una situación de box y no un estado; y camas no sabe cuándo egresa alguien (S1). La tabla de D1 a D13 la redactó la IA.
+**Paso 5.2, decisiones y uso de IA.** La persona responsable explicó con sus palabras cuatro decisiones: guardar los eventos, llamar a camas fuera de la transacción, usar una clave por persona y mantener en la cola a los pendientes. La IA hizo las preguntas, ajustó la redacción y precisó tres puntos: con el alta de Ana ya guardada, el estado final es `egresada`; `solicitando` es una situación de box y no un estado; y camas no sabe cuándo egresa alguien (S1). La tabla de D1 a D13 la redactó la IA. También redactó la sección de uso de IA, a partir de las respuestas de la persona responsable.
 
 La persona responsable informó que además usó otros agentes para evaluar el plan, el progreso y los desvíos en cada etapa.
 
