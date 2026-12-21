@@ -12,7 +12,8 @@ export type RespuestaCamas =
 export type Reserva = { paciente_id: string; box: string };
 
 export type Camas = {
-  asignar: (paciente_id: string) => Promise<RespuestaCamas>;
+  /** Avisa cada intento, para poder contar los reintentos. */
+  asignar: (paciente_id: string, alIntentar?: () => void) => Promise<RespuestaCamas>;
   /** Reservas hechas por camas; `null` si no responde. */
   reservas: () => Promise<Reserva[] | null>;
 };
@@ -36,8 +37,10 @@ export function conectarCamas(url: string, esperaMaximaMs = ESPERA_MAXIMA_MS): C
     camino: string,
     opciones: RequestInit,
     leer: (estado: number, texto: string) => T | null,
+    alIntentar?: () => void,
   ): Promise<T | null> {
     for (let intento = 1; intento <= INTENTOS; intento += 1) {
+      alIntentar?.();
       let falla: string;
       try {
         // El límite cubre la respuesta completa, no solo su inicio.
@@ -55,7 +58,7 @@ export function conectarCamas(url: string, esperaMaximaMs = ESPERA_MAXIMA_MS): C
   }
 
   return {
-    async asignar(paciente_id) {
+    async asignar(paciente_id, alIntentar) {
       const respuesta = await intentar<RespuestaCamas>(
         '/asignar',
         {
@@ -72,6 +75,7 @@ export function conectarCamas(url: string, esperaMaximaMs = ESPERA_MAXIMA_MS): C
           if (!esReserva(dato) || dato.paciente_id !== paciente_id) return null;
           return { tipo: 'box', box: dato.box };
         },
+        alIntentar,
       );
       return respuesta ?? { tipo: 'no_responde' };
     },

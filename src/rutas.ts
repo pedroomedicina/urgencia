@@ -84,6 +84,14 @@ export function crearRutas(urgencia: Urgencia, ahora: () => string = horaDeChile
       },
     },
     {
+      metodo: 'GET',
+      ruta: /^\/metricas$/,
+      atender: async ({ consulta }) => {
+        const hora = horaDe(consulta);
+        return { estado: 200, cuerpo: { hora, ...(await urgencia.metricas(hora)) } };
+      },
+    },
+    {
       metodo: 'POST',
       ruta: /^\/asignaciones$/,
       atender: async () => {

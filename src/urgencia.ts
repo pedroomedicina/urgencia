@@ -2,11 +2,12 @@ import type pg from 'pg';
 import { crearAsignacion, retirarBoxesOcupados } from './asignacion.ts';
 import { enTransaccion } from './base.ts';
 import type { Camas } from './camas.ts';
-import { HORA, leerEventos, leerPanorama } from './lectura.ts';
+import { HORA, leerEventos, leerMetricasCamas, leerPanorama, type MetricasCamas } from './lectura.ts';
 import { calcularBoxes, type Advertencia, type Ocupacion } from './reglas/boxes.ts';
 import { calcularCola, type EnCola } from './reglas/cola.ts';
 import { procesar, type Persona, type Rechazo } from './reglas/estados.ts';
 import { compararTexto, type Evento } from './reglas/eventos.ts';
+import { medirTiempos, type TiemposPorCategoria } from './reglas/metricas.ts';
 import { evaluarSaturacion } from './reglas/saturacion.ts';
 import { horaDeChile } from './reloj.ts';
 
@@ -149,6 +150,13 @@ export function crearUrgencia(base: pg.Pool, camas: Camas, ahora: () => string =
       const { ocupados, advertencias } = calcularBoxes(personas, situaciones);
       const porBox = [...ocupados.values()].sort((a, b) => compararTexto(a.box, b.box));
       return { ocupados: porBox, advertencias };
+    },
+
+    /** Tiempos excedidos por categoría y reintentos con camas hasta una hora. */
+    async metricas(hora: string): Promise<{ tiempos: TiemposPorCategoria; camas: MetricasCamas }> {
+      const { personas } = procesar(await leerEventos(base, { hasta: hora }));
+      const camas = await leerMetricasCamas(base, hora);
+      return { tiempos: medirTiempos(personas.values(), hora), camas };
     },
 
     async alertas(): Promise<Alerta[]> {

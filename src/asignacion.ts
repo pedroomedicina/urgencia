@@ -129,6 +129,21 @@ export function crearAsignacion(base: pg.Pool, camas: Camas, ahora: () => string
   /** Personas cuya solicitud está en curso en este proceso. */
   const enCurso = new Set<string>();
 
+  /** Pide box a camas y guarda juntos el resultado y su número de intentos. */
+  async function solicitar(id: string): Promise<{ respuesta: RespuestaCamas; asignacion: Asignacion }> {
+    let intentos = 0;
+    const respuesta = await camas.asignar(id, () => (intentos += 1));
+    const asignacion = await enTransaccion(base, async (conexion) => {
+      const hora = ahora();
+      await conexion.query(
+        `INSERT INTO solicitudes_camas (paciente_id, hora, intentos, resultado) VALUES ($1, $2, $3, $4)`,
+        [id, hora, intentos, respuesta.tipo],
+      );
+      return resolver(conexion, hora, id, respuesta);
+    });
+    return { respuesta, asignacion };
+  }
+
   return {
     /** Pide un box para la primera persona de la cola sin solicitud (D5). */
     async asignarSiguiente(): Promise<Asignacion | null> {
@@ -144,10 +159,7 @@ export function crearAsignacion(base: pg.Pool, camas: Camas, ahora: () => string
           const nueva = { situacion_box: 'solicitando' } as const;
           await anotar(conexion, hora, id, persona, nueva, 'solicitud del jefe de turno');
         });
-        if (id === undefined) return null;
-        const elegida = id;
-        const respuesta = await camas.asignar(elegida);
-        return await enTransaccion(base, (c) => resolver(c, ahora(), elegida, respuesta));
+        return id === undefined ? null : (await solicitar(id)).asignacion;
       } finally {
         if (id !== undefined) enCurso.delete(id);
       }
@@ -188,8 +200,7 @@ export function crearAsignacion(base: pg.Pool, camas: Camas, ahora: () => string
       });
 
       for (const id of pendientes) {
-        const respuesta = await camas.asignar(id);
-        await enTransaccion(base, (conexion) => resolver(conexion, ahora(), id, respuesta));
+        const { respuesta } = await solicitar(id);
         if (respuesta.tipo === 'no_responde') return;
       }
     },

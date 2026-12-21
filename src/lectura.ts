@@ -43,6 +43,29 @@ async function leerSituaciones(base: Conexion, hasta: string): Promise<Map<strin
   return new Map(rows.map(({ paciente_id, ...situacion }) => [paciente_id, situacion]));
 }
 
+export type MetricasCamas = {
+  solicitudes: number;
+  /** Solicitudes que recibieron respuesta sin reintentar. */
+  al_primer_intento: number;
+  reintentos: number;
+  /** Solicitudes que agotaron los tres intentos. */
+  sin_respuesta: number;
+};
+
+/** Solicitudes de box a camas hasta una hora. No incluye las consultas a `/estado`. */
+export async function leerMetricasCamas(base: Conexion, hasta: string): Promise<MetricasCamas> {
+  const { rows } = await base.query<MetricasCamas>(
+    `SELECT count(*)::int AS solicitudes,
+            count(*) FILTER (WHERE intentos = 1 AND resultado <> 'no_responde')::int AS al_primer_intento,
+            coalesce(sum(intentos - 1), 0)::int AS reintentos,
+            count(*) FILTER (WHERE resultado = 'no_responde')::int AS sin_respuesta
+       FROM solicitudes_camas
+      WHERE hora <= $1`,
+    [hasta],
+  );
+  return rows[0] as MetricasCamas;
+}
+
 export type Panorama = {
   personas: Map<string, Persona>;
   situaciones: Map<string, SituacionBox>;

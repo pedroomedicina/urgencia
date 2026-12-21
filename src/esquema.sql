@@ -49,3 +49,13 @@ CREATE TABLE IF NOT EXISTS cambios (
 CREATE UNIQUE INDEX IF NOT EXISTS un_escalamiento_por_persona
   ON cambios (paciente_id) WHERE tipo = 'escalamiento';
 CREATE INDEX IF NOT EXISTS cambios_por_persona ON cambios (paciente_id, id);
+
+-- Una fila por cada solicitud de box terminada. Solo se usa para las métricas.
+CREATE TABLE IF NOT EXISTS solicitudes_camas (
+  id            bigint PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+  paciente_id   text NOT NULL,
+  hora          timestamp(0) NOT NULL,
+  intentos      smallint NOT NULL,
+  resultado     text NOT NULL CHECK (resultado IN ('box', 'sin_boxes', 'no_responde')),
+  registrada_en timestamptz NOT NULL DEFAULT now()
+);
