@@ -105,7 +105,7 @@ El texto completo está en el portal del desafío y prevalece sobre este resumen
 - [x] 4.2 [A] Dos solicitudes simultáneas: personas distintas y boxes distintos.
 - [x] 4.3 [A] Camas caído dos horas: cola y alertas activas, y pendientes resueltos al volver.
 - [x] 4.4 [A] Métricas de reintentos y de tiempos excedidos.
-- [ ] 4.5 [R] Proponer un caso no cubierto. [A] Probarlo.
+- [x] 4.5 [R] Proponer un caso no cubierto. [A] Probarlo.
 
 **Cierre:** todas las pruebas pasan con 20 semillas distintas.
 

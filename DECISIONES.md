@@ -173,9 +173,18 @@ La persona responsable pidió incluir las métricas (4.4), que eran omitibles, y
 - **4.1:** el archivo mezclado al azar da los mismos estados, rechazos, cola y boxes que en orden, en las reglas y por la API. No se comparan las alertas de saturación, que sí dependen del orden de recepción (etapa 2).
 - **4.2:** dos solicitudes simultáneas eligen a personas distintas y terminan con boxes distintos.
 - **4.3:** camas cae de 03:00 a 05:00. Siguen entrando eventos, escalamientos y alertas, y cada pendiente alerta una sola vez. Al volver, los boxes se entregan en el orden de la cola de ese momento, no en el de las solicitudes. La prueba revisa cada 5 minutos simulados, no cada 30 segundos.
+- **4.5:** el servicio se reinicia mientras camas está caído (ver abajo).
 - La semilla fija la secuencia de respuestas de camas, y estas son inmediatas o claramente tardías. Así el resultado no depende de la velocidad del equipo.
 
+**Casos de la persona responsable (paso 4.5).** Propuso tres, como ideas sin validar, y la IA los comprobó antes de escribir pruebas permanentes. Los tres se cumplían.
+- **Caída y reinicio encadenados.** El servicio se detiene con solicitudes en curso, camas asigna un box que nadie oye y al volver no debe entregarse otro. La IA lo amplió a tres personas: una con reserva, una cuya solicitud nunca llegó y una que ya fue atendida en otro box. Se prueba con 20 semillas.
+- **Inicio de atención tardío en otro box.** El box asignado queda libre, hay una advertencia y se alerta una sola vez por la reserva sin uso.
+- **Box perdido y recuperado.** Si otra persona ocupa el box asignado y luego egresa, quien lo perdió lo recupera en la revisión siguiente, sin otra alerta ni otra solicitud.
+
+El primer caso mostró un defecto: tras un reinicio, la revisión alertaba por las solicitudes interrumpidas antes de leer las reservas de camas, y avisaba por alguien que ya tenía box. La persona responsable aprobó la corrección: primero se leen las reservas y se reintenta, y solo se alerta por quien sigue sin box.
+
 **Límites conocidos**
+- La advertencia de box distinto dice «tenía asignado» aunque el inicio de atención, recibido tarde, sea anterior a la asignación.
 - Una solicitud interrumpida por un reinicio no se cuenta en las métricas.
 - Las métricas de camas son totales hasta una hora. Para ver un período hay que restar dos consultas.
 
@@ -187,7 +196,9 @@ La persona responsable pidió incluir las métricas (4.4), que eran omitibles, y
 - El límite de 60 segundos también se aplica a cada archivo de pruebas, no solo a cada prueba. Por eso las de 20 semillas están en archivos separados.
 
 **Cómo se validó**
-- `docker compose run --build --rm pruebas`: revisión de tipos y 159 pruebas correctas, en unos 10 segundos.
+- `docker compose run --build --rm pruebas`: revisión de tipos y 182 pruebas correctas, en unos 11 segundos.
 - Seis errores introducidos a propósito en las métricas: las pruebas detectaron los seis. De siete en el resto del código, las pruebas con semillas detectaron cinco; los otros dos ya los cubren las pruebas de D8 y D9.
 - Las 31 personas atendidas fuera de plazo que cuentan las métricas en el día completo coinciden con las 31 alertas de la etapa 2.
+- Siete errores introducidos a propósito en los reintentos: las pruebas detectaron los siete.
+- Servicio real en Docker: se mató el proceso con tres solicitudes en curso y se pausó camas. Al volver, recuperó las tres reservas sin pedir otro box; una quedó pendiente porque su box estaba ocupado.
 - Una base creada con la etapa 3 siguió funcionando con esta versión, sin recrearla.
